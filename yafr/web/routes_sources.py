@@ -16,6 +16,7 @@ from yafr.db.source_repository import (
     _outdated_condition,
 )
 from yafr.search import SOURCE_FILTERS, SearchParser, SourceSearchQueryBuilder
+from yafr.services.source_builder import SourceBuilder
 
 from linkarchivetools.model.definitions import (
     Credentials,
@@ -264,12 +265,14 @@ def source_add_rss():
             flash("Feed URL is required.", "danger")
             return render_template("sources/edit_rss.html", source=None, is_new=True)
 
-        existing = source_repo.get_by_url(url)
+        builder = SourceBuilder(session=session)
+        cleaned_url = builder.sanitize_url(url)
+        existing = source_repo.get_by_url(cleaned_url) or source_repo.get_by_url(url)
         if existing:
             flash("A source with this URL already exists.", "warning")
             return redirect(url_for("sources.source_detail", id=existing.id))
 
-        new_source = source_repo.add_source(
+        new_source = builder.build_and_save(
             url=url,
             title=title,
             source_type="RSS",
@@ -283,6 +286,13 @@ def source_add_rss():
             age=age,
             fetch_period=fetch_period,
         )
+        if not new_source:
+            flash(
+                builder.last_rejection_reason or "Source URL was rejected.",
+                "danger",
+            )
+            return render_template("sources/edit_rss.html", source=None, is_new=True)
+
         flash(f"RSS source '{new_source.title}' created successfully.", "success")
         return redirect(url_for("sources.source_detail", id=new_source.id))
 
@@ -360,6 +370,24 @@ def source_add_email():
                 "sources/edit_email.html", source=None, credentials=None, is_new=True
             )
 
+        builder = SourceBuilder(session=session)
+        cleaned_url = builder.sanitize_url(url)
+        existing = source_repo.get_by_url(cleaned_url) or source_repo.get_by_url(url)
+        if existing:
+            flash("A source with this URL already exists.", "warning")
+            return redirect(url_for("sources.source_detail", id=existing.id))
+
+        allowed, reason = builder.can_build(
+            url,
+            source_type=Sources.SOURCE_TYPE_EMAIL,
+            title=title or url,
+        )
+        if not allowed:
+            flash(reason or "Email source URL was rejected.", "danger")
+            return render_template(
+                "sources/edit_email.html", source=None, credentials=None, is_new=True
+            )
+
         user = session.execute(select(User).limit(1)).scalar_one_or_none()
         if not user:
             user = User(
@@ -385,7 +413,7 @@ def source_add_email():
         session.add(creds)
         session.flush()
 
-        new_source = source_repo.add_source(
+        new_source = builder.build_and_save(
             url=url,
             title=title or url,
             source_type=Sources.SOURCE_TYPE_EMAIL,
@@ -396,7 +424,17 @@ def source_add_email():
             language=language,
             age=age,
             fetch_period=fetch_period,
+            check_duplicates=False,
         )
+        if not new_source:
+            flash(
+                builder.last_rejection_reason or "Email source URL was rejected.",
+                "danger",
+            )
+            return render_template(
+                "sources/edit_email.html", source=None, credentials=None, is_new=True
+            )
+
         flash(f"Email source '{new_source.title}' configured successfully.", "success")
         return redirect(url_for("sources.source_detail", id=new_source.id))
 
@@ -509,7 +547,14 @@ def source_add_parse():
             flash("Web page URL is required.", "danger")
             return render_template("sources/edit_parse.html", source=None, is_new=True)
 
-        new_source = source_repo.add_source(
+        builder = SourceBuilder(session=session)
+        cleaned_url = builder.sanitize_url(url)
+        existing = source_repo.get_by_url(cleaned_url) or source_repo.get_by_url(url)
+        if existing:
+            flash("A source with this URL already exists.", "warning")
+            return redirect(url_for("sources.source_detail", id=existing.id))
+
+        new_source = builder.build_and_save(
             url=url,
             title=title or url,
             source_type="PARSE",
@@ -521,6 +566,13 @@ def source_add_parse():
             age=age,
             fetch_period=fetch_period,
         )
+        if not new_source:
+            flash(
+                builder.last_rejection_reason or "Parse source URL was rejected.",
+                "danger",
+            )
+            return render_template("sources/edit_parse.html", source=None, is_new=True)
+
         flash(f"Parse source '{new_source.title}' configured successfully.", "success")
         return redirect(url_for("sources.source_detail", id=new_source.id))
 

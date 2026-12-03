@@ -13,26 +13,19 @@ from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-import webtoolkit
 
 from linkarchivetools.model.definitions import (
-    BlockEntry,
     ConfigurationEntry,
     EntryCompactedTags,
-    EntryRules,
     LinkDataModel,
     SourcesTable,
 )
-from yafr.db.block_repository import BlockEntryRepository
-from yafr.db.config_repository import ConfigRepository
-from yafr.db.rules_repository import RulesRepository
-from yafr.db.session import get_session
-from yafr.services.job_service import JOB_LINK_UPDATE_DATA
+from yafr.services.base_builder import BaseUrlBuilder
 
 logger = logging.getLogger(__name__)
 
 
-class EntryBuilder:
+class EntryBuilder(BaseUrlBuilder):
     """
     Builder and validation pipeline for candidate web entries.
 
@@ -47,97 +40,6 @@ class EntryBuilder:
       5. Source property inheritance (language, age, auto-tags, favicon fallback).
       6. De-duplication check against existing LinkDataModel rows.
     """
-
-    def __init__(
-        self,
-        session: Optional[Session] = None,
-        config: Optional[ConfigurationEntry] = None,
-    ) -> None:
-        """
-        Initializes the EntryBuilder.
-
-        :param session: Optional active database session (falls back to scoped get_session())
-        :param config: Optional ConfigurationEntry instance for link acceptance policies
-        """
-        self._session = session
-        self._config = config
-        self.last_rejection_reason: Optional[str] = None
-
-    @property
-    def session(self) -> Session:
-        """Returns the active SQLAlchemy session."""
-        if self._session is None:
-            self._session = get_session()
-        return self._session
-
-    @property
-    def config(self) -> ConfigurationEntry:
-        """Returns the cached or queried active ConfigurationEntry."""
-        if self._config is None:
-            config_repo = ConfigRepository(self.session)
-            self._config = config_repo.get_config()
-        return self._config
-
-    def _get_config_bool(self, key: str, default: bool = False) -> bool:
-        """
-        Safely retrieves a boolean policy flag from the active configuration.
-
-        :param key: Attribute name on ConfigurationEntry
-        :param default: Fallback value if attribute is None or unset
-        :return: Boolean value of the flag
-        """
-        if self.config is not None:
-            val = getattr(self.config, key, None)
-            if val is not None:
-                return bool(val)
-        return default
-
-    def sanitize_url(self, raw_url: Any) -> str:
-        """
-        Cleans and normalizes a candidate URL:
-        - Strips leading and trailing whitespace.
-        - Prepends HTTP/HTTPS scheme if missing.
-        - Applies prefer_https_links (upgrades http:// to https://, except for Tor .onion).
-        - Applies prefer_non_www_links (removes leading www.).
-        - Cleans URL paths and superfluous trailing slashes using webtoolkit.UrlLocation.
-
-        :param raw_url: Raw URL string or UrlLocation instance
-        :return: Sanitized canonical URL string
-        """
-        if raw_url is None:
-            return ""
-        if hasattr(raw_url, "url"):
-            url = str(raw_url.url or "").strip()
-        else:
-            url = str(raw_url).strip()
-        if not url:
-            return ""
-
-        prefer_https = self._get_config_bool("prefer_https_links", default=False)
-        prefer_non_www = self._get_config_bool("prefer_non_www_links", default=False)
-
-        # Prepend scheme if missing or protocol-relative
-        if url.startswith("//"):
-            scheme = "https:" if prefer_https else "http:"
-            url = f"{scheme}{url}"
-        elif not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", url):
-            scheme = "https://" if prefer_https else "http://"
-            url = f"{scheme}{url}"
-
-        # Prefer HTTPS link upgrade (preserve plain http for onion addresses)
-        is_onion = url.lower().endswith(".onion") or ".onion/" in url.lower()
-        if prefer_https and url.lower().startswith("http://") and not is_onion:
-            url = "https://" + url[7:]
-
-        # Prefer non-WWW link stripping
-        if prefer_non_www:
-            url = re.sub(r"^(https?://)www\.", r"\1", url, flags=re.IGNORECASE)
-
-        # Use webtoolkit.UrlLocation for canonical path cleaning
-        cleaned = webtoolkit.UrlLocation(url).get_clean()
-        if cleaned:
-            return str(cleaned.url if hasattr(cleaned, "url") else cleaned)
-        return url
 
     def is_duplicate(self, url: str) -> bool:
         """
@@ -156,82 +58,6 @@ class EntryBuilder:
             .limit(1)
         )
         return self.session.execute(stmt).scalar_one_or_none() is not None
-
-    def _get_matching_rules(
-        self,
-        url: str,
-        source: Optional[SourcesTable] = None,
-        title: Optional[str] = None,
-        description: Optional[str] = None,
-    ) -> List[EntryRules]:
-        """
-        Queries enabled EntryRules ordered by priority and returns rules matching the URL or text.
-
-        :param url: Sanitized candidate URL
-        :param source: Optional source to evaluate source_id scoping
-        :param title: Optional candidate title for trigger_text matching
-        :param description: Optional candidate description for trigger_text matching
-        :return: List of matching EntryRules instances
-        """
-        try:
-            rules_repo = RulesRepository(self.session)
-            rules = rules_repo.list_rules(enabled_only=True, order_by="priority")
-        except Exception as err:
-            logger.warning("Error querying entry rules: %s", err)
-            return []
-
-        source_id = source.id if source else None
-        matching: List[EntryRules] = []
-
-        for rule in rules:
-            # Source scoping check
-            if rule.source_id is not None:
-                if source_id is None or rule.source_id != source_id:
-                    continue
-
-            rule_matched = False
-
-            # URL regex matching (supports comma-separated regex patterns)
-            if rule.trigger_rule_url:
-                from yafr.services.rule_service import RuleService
-
-                if RuleService.match_url_patterns(rule.trigger_rule_url, url):
-                    rule_matched = True
-
-            # Optional trigger_text matching (supports comma-separated terms)
-            if not rule_matched and rule.trigger_text:
-                full_text = f"{title or ''} {description or ''}"
-                patterns = [
-                    p.strip() for p in rule.trigger_text.split(",") if p.strip()
-                ]
-                for pattern in patterns:
-                    if pattern.lower() in full_text.lower():
-                        rule_matched = True
-                        break
-
-            if rule_matched:
-                matching.append(rule)
-
-        return matching
-
-    def _get_matching_block_entry(
-        self,
-        cleaned_url: str,
-        raw_url: Optional[str] = None,
-    ) -> Optional[BlockEntry]:
-        """
-        Queries BlockEntry table to check whether any BlockEntry.url matches any part of the candidate link.
-
-        :param cleaned_url: Sanitized candidate URL
-        :param raw_url: Optional raw candidate URL prior to sanitization
-        :return: Matching BlockEntry instance or None
-        """
-        try:
-            block_repo = BlockEntryRepository(self.session)
-            return block_repo.get_matching_entry(cleaned_url, raw_url=raw_url)
-        except Exception as err:
-            logger.warning("Error querying block entries: %s", err)
-            return None
 
     def can_build(
         self,
@@ -264,76 +90,28 @@ class EntryBuilder:
             return False, reason
 
         cleaned_url = self.sanitize_url(raw)
-        loc = webtoolkit.UrlLocation(cleaned_url)
 
-        # 1. Basic Web URL validation
-        is_onion = loc.is_onion()
-        is_web = loc.is_web_link()
-
-        if not is_web and not is_onion:
-            if not self._get_config_bool("accept_unknown_links", default=False):
-                reason = (
-                    "Invalid URL scheme: only web protocols (HTTP/HTTPS) are supported."
-                )
-                self.last_rejection_reason = reason
-                return False, reason
-
-        # 2. Configuration Policy Verification
-        if not ignore_policy:
-            # Tor / Onion check
-            if is_onion and not self._get_config_bool(
-                "accept_onion_links", default=False
-            ):
-                reason = "Tor/Onion links are not accepted by current configuration."
-                self.last_rejection_reason = reason
-                return False, reason
-
-            # IP link check
-            if loc.is_ip() and not self._get_config_bool(
-                "accept_ip_links", default=True
-            ):
-                reason = "IP address links are not accepted by current configuration."
-                self.last_rejection_reason = reason
-                return False, reason
-
-            if loc.is_domain() and not self._get_config_bool(
-                "accept_domain_links", default=True
-            ):
-                reason = "Domain links are not accepted by current configuration."
-                self.last_rejection_reason = reason
-                return False, reason
-
-            if not loc.is_domain() and not self._get_config_bool(
-                "accept_non_domain_links", default=True
-            ):
-                reason = "Non domain links are not accepted by current configuration."
-                self.last_rejection_reason = reason
-                return False, reason
-
-            # Dead link check
-            if status_code >= 400 and not self._get_config_bool(
-                "accept_dead_links", default=False
-            ):
-                reason = f"Dead links (status {status_code}) are not accepted by current configuration."
-                self.last_rejection_reason = reason
-                return False, reason
-
-        # 3. EntryRules Evaluation (Blocking regex)
-        matching_rules = self._get_matching_rules(
-            cleaned_url, source=source, title=title, description=description
+        # 1 & 2. Basic Web URL validation & Configuration Policy Verification
+        policy_reason = self._validate_url_policies(
+            cleaned_url,
+            status_code=status_code,
+            ignore_policy=ignore_policy,
         )
-        for rule in matching_rules:
-            if rule.block:
-                reason = f"URL blocked by entry rule '{rule.rule_name}'."
-                self.last_rejection_reason = reason
-                return False, reason
+        if policy_reason:
+            self.last_rejection_reason = policy_reason
+            return False, policy_reason
 
-        # 4. BlockEntry Evaluation (Blocked URLs, domains, and substrings)
-        matching_block = self._get_matching_block_entry(cleaned_url, raw_url=raw)
-        if matching_block:
-            reason = f"URL blocked by block entry '{matching_block.url}'."
-            self.last_rejection_reason = reason
-            return False, reason
+        # 3 & 4. EntryRules & BlockEntry Evaluation
+        allowed_rules, rule_reason = self.check_rules_and_blocks(
+            cleaned_url,
+            raw_url=raw,
+            source=source,
+            title=title,
+            description=description,
+        )
+        if not allowed_rules:
+            self.last_rejection_reason = rule_reason
+            return False, rule_reason
 
         # 5. De-duplication Check
         if check_duplicates and self.is_duplicate(cleaned_url):
@@ -439,20 +217,8 @@ class EntryBuilder:
         matching_rules = self._get_matching_rules(
             cleaned_url, source=source, title=title, description=description
         )
-        manual_status_code = status_code
-        rule_tags: List[str] = []
-        rule_age_limit = 0
-
-        for rule in matching_rules:
-            if rule.trust:
-                manual_status_code = 200
-            if rule.auto_tag:
-                for t in re.split(r"[,\s]+", rule.auto_tag):
-                    clean_t = t.strip().lstrip("#")
-                    if clean_t:
-                        rule_tags.append(clean_t)
-            if rule.apply_age_limit and rule.apply_age_limit > rule_age_limit:
-                rule_age_limit = rule.apply_age_limit
+        trusted, rule_tags, rule_age_limit = self._collect_rule_effects(matching_rules)
+        manual_status_code = 200 if trusted else status_code
 
         # 2. Source Property Inheritance
         final_source_url = source.url if source else kwargs.pop("source_url", None)

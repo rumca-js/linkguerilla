@@ -2,6 +2,7 @@
 Service layer package exports for YAFR.
 """
 
+from yafr.services.base_builder import BaseUrlBuilder
 from yafr.services.config_service import ConfigService
 from yafr.services.credentials_service import CredentialsService
 from yafr.services.database_service import DatabaseService
@@ -11,6 +12,7 @@ from yafr.services.preview_service import PreviewService
 from yafr.services.rule_service import RuleService
 from yafr.services.schema_service import SchemaService
 from yafr.services.search_view_service import SearchViewService
+from yafr.services.source_builder import SourceBuilder
 from yafr.services.source_service import SourceService
 from yafr.services.webtools_service import (
     WebToolkitWrapper,
@@ -19,6 +21,7 @@ from yafr.services.webtools_service import (
 )
 
 __all__ = [
+    "BaseUrlBuilder",
     "ConfigService",
     "CredentialsService",
     "DatabaseService",
@@ -29,6 +32,7 @@ __all__ = [
     "RuleService",
     "SchemaService",
     "SearchViewService",
+    "SourceBuilder",
     "SourceService",
     "WebToolsService",
     "WebToolsWrapper",

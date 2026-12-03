@@ -37,6 +37,7 @@ from yafr.db.session import get_session, session_scope
 from yafr.db.source_repository import DEFAULT_SOURCE_REFRESH_SECONDS, SourceRepository
 from yafr.services.entry_builder import EntryBuilder
 from yafr.services.job_service import JOB_LINK_UPDATE_DATA
+from yafr.services.source_builder import SourceBuilder
 from yafr.services.webtools_service import WebToolsWrapper
 
 logger = logging.getLogger(__name__)
@@ -206,37 +207,18 @@ class SourceService:
             return False, None
 
         raw_url = (source.url or "").strip()
-        builder = EntryBuilder(session=session)
+        builder = SourceBuilder(session=session)
         cleaned_url = builder.sanitize_url(raw_url)
 
-        # 1. Check EntryRules with block=True
-        matching_rules = builder._get_matching_rules(
+        allowed, reason = builder.check_rules_and_blocks(
             cleaned_url,
+            raw_url=raw_url,
             source=source,
             title=source.title,
             description=getattr(source, "description", None),
         )
-        for rule in matching_rules:
-            if rule.block:
-                return True, f"URL blocked by entry rule '{rule.rule_name}'."
-
-        # If raw_url differs, also check against raw_url
-        if raw_url and raw_url != cleaned_url:
-            raw_matching_rules = builder._get_matching_rules(
-                raw_url,
-                source=source,
-                title=source.title,
-                description=getattr(source, "description", None),
-            )
-            for rule in raw_matching_rules:
-                if rule.block:
-                    return True, f"URL blocked by entry rule '{rule.rule_name}'."
-
-        # 2. Check BlockEntry repository
-        block_repo = BlockEntryRepository(session=session)
-        matching_block = block_repo.get_matching_entry(cleaned_url, raw_url=raw_url)
-        if matching_block:
-            return True, f"URL blocked by block entry '{matching_block.url}'."
+        if not allowed:
+            return True, reason
 
         return False, None
 

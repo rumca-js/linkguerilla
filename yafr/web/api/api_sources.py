@@ -8,7 +8,7 @@ batch deletion, batch refresh, progress status tracking, and IMAP connection tes
 import logging
 from flask import Blueprint, jsonify, request
 from yafr.db import JobRepository, SourceRepository, get_session
-from yafr.services import SourceService
+from yafr.services import SourceBuilder, SourceService
 from yafr.web.shared import api_response
 
 from webtoolkit.utils.emailreader import EmailReader
@@ -314,7 +314,7 @@ def batch_add():
     candidates = raw_sources[:100]  # hard cap
 
     session = get_session()
-    repo = SourceRepository(session)
+    builder = SourceBuilder(session=session)
 
     added = []
     skipped_duplicate = []
@@ -342,24 +342,26 @@ def batch_add():
         )
         source_type = raw_type if raw_type in allowed_types else None
 
-        # Duplicate check
-        from sqlalchemy import select as sa_select
-        from linkarchivetools.model.definitions import SourcesTable as ST
-
-        exists = session.execute(
-            sa_select(ST.id).where(ST.url == url).limit(1)
-        ).scalar()
-        if exists:
+        if builder.is_duplicate(url):
             skipped_duplicate.append(url)
             continue
 
         try:
-            source = repo.add_source(
+            source = builder.build_and_save(
                 url=url,
                 title=url,
                 source_type=source_type,
                 enabled=True,
+                check_duplicates=False,
             )
+            if source is None:
+                logger.info(
+                    "batch-add: rejected %s (%s)",
+                    url,
+                    builder.last_rejection_reason,
+                )
+                skipped_invalid.append(url)
+                continue
             added.append(
                 {"id": source.id, "url": source.url, "source_type": source.source_type}
             )
