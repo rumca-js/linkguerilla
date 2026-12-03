@@ -15,6 +15,10 @@ Instead of relying on third-party platforms, LinkGuerilla puts you in total cont
 
 Technology stack: HTML/css/javascript/bootstrapp/python/flask
 
+<div align="center">
+  <img alt="Django Logo" src="assets/logo.png" width="400px">
+</div>
+
 ---
 
 ## Highlights

@@ -1,0 +1,37 @@
+USER_NAME ?= rozbujnik
+APP_NAME ?= linkguerilla
+
+.PHONY: build build-clean run up down logs list stop remove push compose-refresh
+
+build:
+	docker build -t $(USER_NAME)/$(APP_NAME) .
+
+build-clean:
+	docker build --no-cache -t $(USER_NAME)/$(APP_NAME) .
+
+run:
+	docker compose up
+
+up:
+	docker compose up -d
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f
+
+list:
+	docker ps -a
+
+stop:
+	docker compose stop
+
+remove:
+	docker compose rm -f
+
+push:
+	docker push $(USER_NAME)/$(APP_NAME)
+
+compose-refresh:
+	docker compose up -d --build
