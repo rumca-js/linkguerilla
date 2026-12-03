@@ -8,6 +8,7 @@ from yafr.web.api import (
     api_database_bp,
     api_entries_bp,
     api_history_bp,
+    api_import_bp,
     api_jobs_bp,
     api_logs_bp,
     api_preview_bp,
@@ -20,6 +21,7 @@ from yafr.web.routes_config import config_bp
 from yafr.web.routes_credentials import credentials_bp
 from yafr.web.routes_database import database_bp
 from yafr.web.routes_entries import entries_bp
+from yafr.web.routes_import import import_bp
 from yafr.web.routes_jobs import jobs_bp
 from yafr.web.routes_gateways import gateways_bp
 from yafr.web.routes_logs import logs_bp
@@ -42,9 +44,11 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(rules_bp)
     app.register_blueprint(credentials_bp)
     app.register_blueprint(database_bp)
+    app.register_blueprint(import_bp)
     app.register_blueprint(config_bp)
     app.register_blueprint(api_entries_bp)
     app.register_blueprint(api_history_bp)
+    app.register_blueprint(api_import_bp)
     app.register_blueprint(api_jobs_bp)
     app.register_blueprint(api_logs_bp)
     app.register_blueprint(api_preview_bp)

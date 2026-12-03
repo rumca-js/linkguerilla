@@ -6,6 +6,7 @@ from yafr.web.api.api_config import api_config_bp
 from yafr.web.api.api_database import api_database_bp
 from yafr.web.api.api_entries import api_entries_bp
 from yafr.web.api.api_history import api_history_bp
+from yafr.web.api.api_import import api_import_bp
 from yafr.web.api.api_jobs import api_jobs_bp
 from yafr.web.api.api_logs import api_logs_bp
 from yafr.web.api.api_preview import api_preview_bp
@@ -19,6 +20,7 @@ __all__ = [
     "api_database_bp",
     "api_entries_bp",
     "api_history_bp",
+    "api_import_bp",
     "api_jobs_bp",
     "api_logs_bp",
     "api_preview_bp",

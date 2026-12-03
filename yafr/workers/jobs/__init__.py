@@ -6,6 +6,7 @@ sequential dispatcher / executor loop.
 """
 
 from yafr.workers.jobs.base import BaseJobHandler
+from yafr.workers.jobs.import_jobs import JOB_IMPORT_FROM_FILES, ImportJobHandler
 from yafr.workers.jobs.link_jobs import (
     JOB_LINK_DOWNLOAD_SOCIAL,
     JOB_LINK_UPDATE_DATA,
@@ -32,10 +33,12 @@ __all__ = [
     "LinkUpdateDataJobHandler",
     "LinkDownloadSocialJobHandler",
     "ProcessSourceJobHandler",
+    "ImportJobHandler",
     "CleanupJobHandler",
     "GenericJobHandler",
     "JOB_LINK_UPDATE_DATA",
     "JOB_LINK_DOWNLOAD_SOCIAL",
     "JOB_PROCESS_SOURCE",
+    "JOB_IMPORT_FROM_FILES",
     "JOB_CLEANUP",
 ]

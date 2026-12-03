@@ -9,10 +9,12 @@ services:
       - "${HOST_PORT:-5000}:${YAFR_PORT:-5000}"
     volumes:
       - ./data:/app/data
+      - ./import:/app/import
     environment:
       YAFR_HOST: "0.0.0.0"
       YAFR_PORT: ${YAFR_PORT:-5000}
       YAFR_DATABASE_PATH: ${YAFR_DATABASE_PATH:-/app/data/table.db}
+      YAFR_IMPORT_DIR: ${YAFR_IMPORT_DIR:-/app/import}
       YAFR_INSTANCE_TITLE: ${YAFR_INSTANCE_TITLE:-LinkGuerilla}
       YAFR_INSTANCE_DESCRIPTION: ${YAFR_INSTANCE_DESCRIPTION:-Link manager and aggregator}
     restart: unless-stopped

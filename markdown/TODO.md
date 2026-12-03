@@ -1,15 +1,12 @@
 # TODO
 
-- [ ] **Data Import (UI & Background Worker)**:
-  - Add `ImportView` (`/import`) with host filesystem file/directory path selector, target model selector (`auto`, `links`, `sources`), and duplicate skip policy. adding source should not be possible if in entryrules, or blockrules
-  - Implement `POST /api/import/validate-path` and `POST /api/import/enqueue` endpoints to validate host path and enqueue `JOB_IMPORT_FROM_FILES = "import-from-files"`.
-  - Implement extensible `ImportJobHandler` in `yafr/workers/jobs/import_jobs.py` (JSON import into `linkdatamodel` or `sourcedatamodel` with duplicate skip policy).
 - [ ] **Data Export**: Implement OPML export for sources and JSON / plain link lists export for database entries.
 - [ ] **Entry List Batch UI Operations**: Add multi-select checkboxes and batch actions toolbar (bulk delete, batch tagging) to the entry list interface.
 - [ ] **Worker Handling on Database Replacement**: Define and implement restart/reconnect mechanism for background worker threads or processes when the active database file is replaced.
 
 # DONE
 
+- [x] **Data Import (UI & Background Worker)**: Sandboxed to dedicated `Config.get_import_dir()` (`YAFR_IMPORT_DIR`, defaulting to `import/`), `ImportView` (`/import`), `GET /api/import/files`, `POST /api/import/validate-path`, `POST /api/import/enqueue`, `ImportService`, and `ImportJobHandler` (`JOB_IMPORT_FROM_FILES`).
 - [x] **Containerization**: Provide `Dockerfile` and `docker-compose.yml` for containerized application and worker deployment.
 - [x] **Test Harness Verification**: Standard library `unittest` is used via `make test` / `python -m unittest discover tests` (unused `conftest.py` removed; `ARCHITECTURE.md` and `FILES.md` updated).
 - [x] **Source Detail Fetch Action**: Source detail fetch/update enqueues background job `JOB_PROCESS_SOURCE = "process-source"`.

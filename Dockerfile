@@ -30,7 +30,7 @@ RUN poetry check \
 # Copy application source
 COPY . /app
 
-RUN mkdir -p /app/data \
+RUN mkdir -p /app/data /app/import \
     && chmod +x /app/docker-entrypoint.sh
 
 EXPOSE 5000

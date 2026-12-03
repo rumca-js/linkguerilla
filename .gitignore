@@ -219,6 +219,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Dedicated import drop directory
+import/
+
 markdown/tickets
 markdown/specs
 .idea

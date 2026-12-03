@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 from linkarchivetools.model.definitions import BackgroundJob
 from yafr.workers.jobs.base import BaseJobHandler
+from yafr.workers.jobs.import_jobs import ImportJobHandler
 from yafr.workers.jobs.link_jobs import (
     LinkDownloadSocialJobHandler,
     LinkUpdateDataJobHandler,
@@ -58,6 +59,7 @@ def create_default_registry() -> JobRegistry:
     registry.register(ProcessSourceJobHandler())
     registry.register(LinkUpdateDataJobHandler())
     registry.register(LinkDownloadSocialJobHandler())
+    registry.register(ImportJobHandler())
     registry.register(CleanupJobHandler())
     return registry
 

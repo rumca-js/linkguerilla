@@ -10,6 +10,7 @@ from linkarchivetools.model.configurationentry import ConfigurationEntryService
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "table.db"
+DEFAULT_IMPORT_DIR = BASE_DIR / "import"
 
 
 def _load_version() -> str:
@@ -90,6 +91,17 @@ class Config:
 
     # SQLite Database File Location - Defaults to data/table.db
     DATABASE_PATH = os.environ.get("YAFR_DATABASE_PATH", str(DEFAULT_DB_PATH))
+
+    # Dedicated Import Directory - Defaults to import/
+    IMPORT_DIR = os.environ.get("YAFR_IMPORT_DIR", str(DEFAULT_IMPORT_DIR))
+
+    @classmethod
+    def get_import_dir(cls) -> Path:
+        """
+        Resolves the configured import directory dynamically (honoring YAFR_IMPORT_DIR).
+        """
+        raw = os.environ.get("YAFR_IMPORT_DIR") or cls.IMPORT_DIR or str(DEFAULT_IMPORT_DIR)
+        return Path(raw).expanduser().resolve()
 
     # UI Configurations (Defaults loaded from or synced with configurationentry in database)
     DEFAULT_DISPLAY_STYLE = ConfigurationEntryService.DISPLAY_STYLE_DARK
