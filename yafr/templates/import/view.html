@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} - Data Import{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+  <div class="row justify-content-center mt-4">
+    <div class="col-12 col-xl-10">
+
+      <!-- Header -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-box-arrow-in-down text-primary fs-4"></i>
+          <h4 class="mb-0">Data Import</h4>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" id="refresh-import-files-btn" title="Refresh import directory listing">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh Files
+          </button>
+          <a href="{{ url_for('jobs.jobs_list') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm">
+            <i class="bi bi-cpu me-1"></i>View Jobs
+          </a>
+        </div>
+      </div>
+
+      <!-- Import Root Info Card -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <div class="text-muted small fw-semibold text-uppercase mb-1">Dedicated Import Directory</div>
+              <code class="fs-6" id="import-root-path">{{ import_root }}</code>
+            </div>
+            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-2">
+              <i class="bi bi-shield-lock me-1"></i>Sandboxed to Import Directory
+            </span>
+          </div>
+          <div class="small text-muted mt-2">
+            Place <code>.json</code> files (or subdirectories containing <code>.json</code> files) inside this directory. All paths are resolved relative to it.
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- Directory Browser -->
+        <div class="col-12 col-lg-5">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+              <h6 class="mb-0 fw-semibold">
+                <i class="bi bi-folder2-open me-2 text-primary"></i>Available Files &amp; Folders
+              </h6>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="select-root-btn" title="Select entire import directory">
+                Select All (<code>.</code>)
+              </button>
+            </div>
+            <div class="card-body p-0">
+              <div id="import-files-list" class="list-group list-group-flush">
+                {% if import_entries %}
+                  {% for entry in import_entries %}
+                  <div class="list-group-item d-flex justify-content-between align-items-center gap-2 p-0">
+                    <button type="button"
+                            class="btn btn-link text-decoration-none text-reset text-start flex-grow-1 d-flex justify-content-between align-items-center py-2 px-3 import-entry-item"
+                            data-path="{{ entry.path }}">
+                      <span class="text-truncate me-2">
+                        {% if entry.is_dir %}
+                          <i class="bi bi-folder-fill text-warning me-2"></i>
+                        {% else %}
+                          <i class="bi bi-filetype-json text-primary me-2"></i>
+                        {% endif %}
+                        {{ entry.name }}
+                      </span>
+                      <span class="badge bg-secondary-subtle text-secondary rounded-pill">
+                        {% if entry.is_dir %}
+                          {{ entry.file_count }} json
+                        {% else %}
+                          {{ entry.size_bytes }} B
+                        {% endif %}
+                      </span>
+                    </button>
+                    {% if not entry.is_dir %}
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger me-2 delete-import-file-btn"
+                            data-path="{{ entry.path }}"
+                            title="Delete {{ entry.name }}">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                    {% endif %}
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="p-4 text-center text-muted small" id="import-files-empty">
+                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                    No <code>.json</code> files or subdirectories found in the import directory.
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Import Configuration & Enqueue Form -->
+        <div class="col-12 col-lg-7">
+          <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-bottom py-3">
+              <h6 class="mb-0 fw-semibold">
+                <i class="bi bi-sliders me-2 text-primary"></i>Import Job Settings
+              </h6>
+            </div>
+            <div class="card-body">
+              <div id="import-alert-container"></div>
+
+              <form id="import-form" novalidate>
+                <div class="mb-3">
+                  <label for="import-path-input" class="form-label fw-semibold">Path inside Import Directory</label>
+                  <div class="input-group">
+                    <input type="text"
+                           class="form-control"
+                           id="import-path-input"
+                           name="path"
+                           value="."
+                           placeholder=". or subfolder/links.json"
+                           autofocus>
+                    <button class="btn btn-outline-secondary" type="button" id="validate-path-btn">
+                      <i class="bi bi-check2-circle me-1"></i>Check Path
+                    </button>
+                  </div>
+                  <div class="form-text">
+                    Use <code>.</code> to import all JSON files in the import directory, or specify a relative file/subdirectory path.
+                  </div>
+                  <div id="path-validation-feedback" class="mt-2 small"></div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                  <div class="col-12 col-md-6">
+                    <label for="import-target-select" class="form-label fw-semibold">Target Model</label>
+                    <select class="form-select" id="import-target-select" name="target">
+                      <option value="auto" selected>Auto-detect (links or sources)</option>
+                      <option value="links">Links (linkdatamodel)</option>
+                      <option value="sources">Sources (sourcedatamodel)</option>
+                    </select>
+                  </div>
+
+                  <div class="col-12 col-md-6">
+                    <label for="import-conflict-select" class="form-label fw-semibold">Conflict Policy</label>
+                    <select class="form-select" id="import-conflict-select" name="conflict_strategy">
+                      <option value="skip" selected>Skip existing duplicates</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-2">
+                  <button type="submit" class="btn btn-primary px-4" id="enqueue-import-btn">
+                    <i class="bi bi-play-fill me-1"></i>Enqueue Import Job
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Queued & Recent Import Jobs -->
+      <div class="card border-0 shadow-sm mt-4 mb-4">
+        <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
+          <h6 class="mb-0 fw-semibold">
+            <i class="bi bi-cpu me-2 text-primary"></i>Import Jobs
+          </h6>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="refresh-import-jobs-btn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh Jobs
+          </button>
+        </div>
+        <div class="card-body" id="import-jobs-container">
+          <div class="mb-3">
+            <div class="small fw-semibold text-uppercase text-muted mb-2">Queued / Active</div>
+            {% if import_jobs %}
+              <div class="list-group list-group-flush">
+                {% for job in import_jobs %}
+                <div class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div>
+                    <span class="badge bg-primary-subtle text-primary me-2">#{{ job.id }}</span>
+                    <code>{{ job.subject }}</code>
+                    {% if job.args %}
+                      <span class="text-muted small ms-2">{{ job.args }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    {% if job.errors and job.errors > 0 %}
+                      <span class="badge bg-danger-subtle text-danger">{{ job.errors }} error(s)</span>
+                    {% endif %}
+                    {% if job.enabled %}
+                      <span class="badge bg-info-subtle text-info">Queued</span>
+                    {% else %}
+                      <span class="badge bg-secondary-subtle text-secondary">Paused</span>
+                    {% endif %}
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-muted small">No active or queued import jobs.</div>
+            {% endif %}
+          </div>
+
+          {% if import_history %}
+          <div class="pt-2 border-top">
+            <div class="small fw-semibold text-uppercase text-muted mb-2">Recent History</div>
+            <div class="list-group list-group-flush">
+              {% for h in import_history %}
+              <div class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                  <span class="badge bg-secondary-subtle text-secondary me-2">#{{ h.id }}</span>
+                  <code>{{ h.subject }}</code>
+                  {% if h.message %}
+                    <span class="text-muted small ms-2">{{ h.message }}</span>
+                  {% endif %}
+                </div>
+                <span class="badge {% if h.status == 'error' %}bg-danger-subtle text-danger{% else %}bg-success-subtle text-success{% endif %}">
+                  {{ h.status or 'completed' }}
+                </span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/import.js') }}"></script>
+{% endblock %}
