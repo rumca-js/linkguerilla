@@ -971,13 +971,22 @@ class TestSourceApiBatchAdd(unittest.TestCase):
         self.assertFalse(data["success"])
 
     def test_batch_add_respects_100_limit(self):
-        """Only the first 100 entries are processed regardless of input size."""
-        sources = [{"url": f"https://flood.example.com/feed{i}"} for i in range(150)]
-        resp = self._post({"sources": sources})
-        self.assertEqual(resp.status_code, 200)
-        data = resp.get_json()
-        self.assertTrue(data["success"])
-        self.assertLessEqual(data["added_count"], 100)
+        """Batches over 100 entries are saved to a file and queued as a background import job."""
+        import os
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmpdir, patch.dict(
+            os.environ, {"YAFR_IMPORT_DIR": tmpdir}
+        ):
+            sources = [{"url": f"https://flood.example.com/feed{i}"} for i in range(150)]
+            resp = self._post({"sources": sources})
+            self.assertEqual(resp.status_code, 200)
+            data = resp.get_json()
+            self.assertTrue(data["success"])
+            self.assertTrue(data["queued"])
+            self.assertEqual(data["total_submitted"], 150)
+            self.assertIn("job_id", data)
 
     def test_batch_add_invalid_source_type_stored_as_none(self):
         """An unrecognised source_type value is treated as NULL (not rejected)."""

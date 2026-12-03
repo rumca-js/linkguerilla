@@ -312,8 +312,17 @@ $(document).ready(function() {
   // Live URL counter
   $('#batch-add-sources-urls').on('input', function() {
     const lines = $(this).val().split('\n').filter(l => l.trim().length > 0);
-    const count = Math.min(lines.length, 100);
-    $('#batch-add-sources-counter').text(`${count} / 100 URLs`);
+    const count = lines.length;
+    const badge = $('#batch-add-sources-counter');
+    if (count > 100) {
+      badge.text(`${count} URLs (background job)`)
+        .removeClass('bg-secondary-subtle text-secondary-emphasis')
+        .addClass('bg-info-subtle text-info-emphasis');
+    } else {
+      badge.text(`${count} URLs`)
+        .removeClass('bg-info-subtle text-info-emphasis')
+        .addClass('bg-secondary-subtle text-secondary-emphasis');
+    }
   });
 
   // Autofocus URL textarea on modal open and reset modal on close
@@ -324,7 +333,10 @@ $(document).ready(function() {
 
     batchAddModal.addEventListener('hidden.bs.modal', function() {
       $('#batch-add-sources-form')[0].reset();
-      $('#batch-add-sources-counter').text('0 / 100 URLs');
+      $('#batch-add-sources-counter')
+        .text('0 URLs')
+        .removeClass('bg-info-subtle text-info-emphasis')
+        .addClass('bg-secondary-subtle text-secondary-emphasis');
       $('#batch-add-sources-alert').addClass('d-none').text('');
     });
   }
@@ -338,8 +350,7 @@ $(document).ready(function() {
 
     const urls = rawText.split('\n')
       .map(l => l.trim())
-      .filter(l => l.length > 0)
-      .slice(0, 100);
+      .filter(l => l.length > 0);
 
     if (!urls.length) return;
 
@@ -367,6 +378,13 @@ $(document).ready(function() {
         spinner.addClass('d-none');
 
         if (resp.success) {
+          if (resp.queued) {
+            alertBox.removeClass('d-none').addClass('alert-success')
+              .html(`${resp.message} <a href="/jobs" class="alert-link">View Jobs &rarr;</a>`);
+            $('#batch-add-sources-form')[0].reset();
+            $('#batch-add-sources-counter').text('0 URLs');
+            return;
+          }
           let cls = 'alert-success';
           if (resp.added_count === 0) cls = 'alert-warning';
           alertBox.removeClass('d-none').addClass(cls).text(resp.message);

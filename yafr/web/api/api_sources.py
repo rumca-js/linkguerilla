@@ -311,22 +311,14 @@ def batch_add():
             success=False, error="Empty or invalid 'sources' list", status_code=400
         )
 
-    candidates = raw_sources[:100]  # hard cap
-
-    session = get_session()
-    builder = SourceBuilder(session=session)
-
-    added = []
-    skipped_duplicate = []
-    skipped_invalid = []
-
     allowed_types = {
         Sources.SOURCE_TYPE_RSS,
         Sources.SOURCE_TYPE_PARSE,
         Sources.SOURCE_TYPE_EMAIL,
     }
 
-    for item in candidates:
+    cleaned_items = []
+    for item in raw_sources:
         url = (
             (item.get("url") or "").strip()
             if isinstance(item, dict)
@@ -334,13 +326,55 @@ def batch_add():
         )
         if not url:
             continue
-
         raw_type = (
             (item.get("source_type") or "").strip().upper()
             if isinstance(item, dict)
             else ""
         )
         source_type = raw_type if raw_type in allowed_types else None
+        cleaned_items.append({"url": url, "source_type": source_type})
+
+    if not cleaned_items:
+        return api_response(
+            success=False, error="Empty or invalid 'sources' list", status_code=400
+        )
+
+    session = get_session()
+
+    if len(cleaned_items) > 100:
+        from yafr.services.import_service import ImportService
+
+        records = [
+            {"url": it["url"], **({"source_type": it["source_type"]} if it["source_type"] else {})}
+            for it in cleaned_items
+        ]
+        queued = ImportService.enqueue_batch_import(
+            records=records,
+            target="sources",
+            session=session,
+            prefix="batch_sources",
+        )
+        return jsonify(
+            {
+                "success": True,
+                "queued": True,
+                "job_id": queued["job_id"],
+                "job_type": queued["job_type"],
+                "file": queued["file"],
+                "total_submitted": len(cleaned_items),
+                "message": f"Queued {len(cleaned_items)} sources for background import (Job #{queued['job_id']}).",
+            }
+        )
+
+    builder = SourceBuilder(session=session)
+
+    added = []
+    skipped_duplicate = []
+    skipped_invalid = []
+
+    for item in cleaned_items:
+        url = item["url"]
+        source_type = item["source_type"]
 
         if builder.is_duplicate(url):
             skipped_duplicate.append(url)

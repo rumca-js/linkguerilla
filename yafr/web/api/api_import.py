@@ -139,3 +139,74 @@ def enqueue_import_job():
     except Exception as err:
         logger.error("Failed to enqueue import job: %s", err)
         return jsonify({"ok": False, "error": str(err)}), 500
+
+
+@api_import_bp.route("/delete-file", methods=["POST"])
+def delete_import_file():
+    """
+    Deletes a single file inside the dedicated import directory.
+    """
+    payload = request.get_json(silent=True)
+    if payload is None or not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "Invalid JSON request body."}), 400
+
+    raw_path = payload.get("path")
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        return jsonify({"ok": False, "error": "'path' is required."}), 400
+
+    try:
+        result = ImportService.delete_import_file(raw_path=raw_path)
+        return jsonify(result), 200
+    except (ValueError, FileNotFoundError, PermissionError) as err:
+        return jsonify({"ok": False, "error": str(err)}), 400
+    except Exception as err:
+        logger.error("Failed to delete import file: %s", err)
+        return jsonify({"ok": False, "error": str(err)}), 500
+
+
+@api_import_bp.route("/jobs", methods=["GET"])
+def list_import_jobs():
+    """
+    Lists active/queued and recent historical JOB_IMPORT_FROM_FILES jobs.
+    """
+    try:
+        session = get_session()
+        active = JobService.list_jobs(
+            job_type=JOB_IMPORT_FROM_FILES, limit=50, session=session
+        )
+        history = JobService.list_history(
+            job_type=JOB_IMPORT_FROM_FILES, limit=20, session=session
+        )
+        return jsonify(
+            {
+                "ok": True,
+                "active_jobs": [
+                    {
+                        "id": j.id,
+                        "subject": j.subject,
+                        "args": j.args,
+                        "enabled": bool(j.enabled),
+                        "errors": j.errors or 0,
+                        "date_created": (
+                            j.date_created.isoformat() if j.date_created else None
+                        ),
+                    }
+                    for j in active
+                ],
+                "history": [
+                    {
+                        "id": h.id,
+                        "subject": h.subject,
+                        "status": getattr(h, "status", None),
+                        "message": getattr(h, "message", None),
+                        "date_created": (
+                            h.date_created.isoformat() if h.date_created else None
+                        ),
+                    }
+                    for h in history
+                ],
+            }
+        ), 200
+    except Exception as err:
+        logger.error("Failed to list import jobs: %s", err)
+        return jsonify({"ok": False, "error": str(err)}), 500

@@ -236,11 +236,12 @@ $(document).ready(function () {
     const count = lines.length;
     const counterBadge = $('#quick-add-batch-counter');
 
-    counterBadge.text(count + ' / 200 links');
     if (count > 200) {
-      counterBadge.removeClass('bg-secondary-subtle text-secondary-emphasis').addClass('bg-danger text-white');
+      counterBadge.text(count + ' links (background job)');
+      counterBadge.removeClass('bg-secondary-subtle text-secondary-emphasis').addClass('bg-info-subtle text-info-emphasis');
     } else {
-      counterBadge.removeClass('bg-danger text-white').addClass('bg-secondary-subtle text-secondary-emphasis');
+      counterBadge.text(count + ' links');
+      counterBadge.removeClass('bg-info-subtle text-info-emphasis').addClass('bg-secondary-subtle text-secondary-emphasis');
     }
   });
 
@@ -260,7 +261,7 @@ $(document).ready(function () {
       return;
     }
 
-    const candidateLinks = lines.slice(0, 200);
+    const candidateLinks = lines;
     const tagsStr = ($('#quick-add-batch-tags').val() || '').trim();
     const tags = tagsStr ? tagsStr.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean) : [];
     const readLater = $('#quick-add-batch-read-later').is(':checked');
@@ -282,6 +283,21 @@ $(document).ready(function () {
       success: function (res) {
         if (res.success && res.data) {
           const d = res.data;
+          if (d.queued) {
+            alertBox
+              .removeClass('alert-danger alert-warning d-none')
+              .addClass('alert-success')
+              .html(
+                '<i class="bi bi-check-circle-fill me-2"></i>' +
+                '<strong>Background import queued:</strong> ' + d.total_submitted + ' links saved to <code>' +
+                escapeHtml(d.file || '') + '</code> (Job #' + d.job_id + '). ' +
+                '<a href="/jobs" class="alert-link">View Jobs &rarr;</a>'
+              );
+            $('#quick-add-batch-urls').val('');
+            $('#quick-add-batch-counter').text('0 links');
+            return;
+          }
+
           alertBox
             .removeClass('alert-danger alert-warning d-none')
             .addClass('alert-success')
@@ -292,7 +308,7 @@ $(document).ready(function () {
             );
 
           $('#quick-add-batch-urls').val('');
-          $('#quick-add-batch-counter').text('0 / 200 links');
+          $('#quick-add-batch-counter').text('0 links');
 
           setTimeout(function () {
             if (window.location.pathname === '/' || window.location.pathname === '/entries') {

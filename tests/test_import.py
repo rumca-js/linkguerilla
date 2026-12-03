@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from linkarchivetools.model.definitions import BackgroundJob, LinkDataModel, SourcesTable
+from linkarchivetools.model.definitions import BackgroundJob, LinkDataModel, ReadLater, SourcesTable
 
 from yafr.app import create_app
 from yafr.db import close_session, get_session
@@ -246,3 +246,118 @@ class TestImportFeature(unittest.TestCase):
         self.assertIn("import.js", html)
         self.assertIn("navbarSystemDropdown", html)
         self.assertIn("System", html)
+
+    def test_enqueue_batch_import_unique_filenames(self):
+        r1 = ImportService.enqueue_batch_import(
+            records=[{"link": "https://example.com/u1"}],
+            target="links",
+            session=self.session,
+            prefix="batch_links",
+        )
+        r2 = ImportService.enqueue_batch_import(
+            records=[{"link": "https://example.com/u2"}],
+            target="links",
+            session=self.session,
+            prefix="batch_links",
+        )
+        self.assertNotEqual(r1["file"], r2["file"])
+        self.assertTrue((self.import_root / r1["file"]).is_file())
+        self.assertTrue((self.import_root / r2["file"]).is_file())
+
+    def test_entries_batch_add_above_limit_queues_and_deletes_file(self):
+        links = [f"https://example.com/bulk-link-{i}" for i in range(205)]
+        resp = self.client.post(
+            "/api/entries/batch-add",
+            json={"links": links, "tags": ["bulk"], "read_later": True},
+        )
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.get_json()
+        self.assertTrue(payload["success"])
+        data = payload["data"]
+        self.assertTrue(data["queued"])
+        self.assertEqual(data["total_submitted"], 205)
+
+        batch_file = self.import_root / data["file"]
+        self.assertTrue(batch_file.is_file())
+
+        job = self.session.get(BackgroundJob, data["job_id"])
+        self.assertIsNotNone(job)
+        self.assertEqual(job.job, JOB_IMPORT_FROM_FILES)
+
+        result = ImportJobHandler().execute(job, self.session)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["imported"], 205)
+        self.assertEqual(self.session.query(LinkDataModel).count(), 205)
+        self.assertEqual(self.session.query(ReadLater).count(), 205)
+        self.assertFalse(batch_file.exists())
+
+    def test_sources_batch_add_above_limit_queues_and_deletes_file(self):
+        sources = [
+            {"url": f"https://example.com/feed-{i}.xml", "source_type": "RSS"}
+            for i in range(105)
+        ]
+        resp = self.client.post(
+            "/api/sources/batch-add",
+            json={"sources": sources},
+        )
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.get_json()
+        self.assertTrue(payload["success"])
+        self.assertTrue(payload["queued"])
+        self.assertEqual(payload["total_submitted"], 105)
+
+        batch_file = self.import_root / payload["file"]
+        self.assertTrue(batch_file.is_file())
+
+        job = self.session.get(BackgroundJob, payload["job_id"])
+        self.assertIsNotNone(job)
+        self.assertEqual(job.job, JOB_IMPORT_FROM_FILES)
+
+        result = ImportJobHandler().execute(job, self.session)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["imported"], 105)
+        self.assertEqual(self.session.query(SourcesTable).count(), 105)
+        self.assertFalse(batch_file.exists())
+
+    def test_api_import_delete_file(self):
+        fpath = self._write_json("to_delete.json", [{"link": "https://example.com/del"}])
+        (self.import_root / "subdir").mkdir(exist_ok=True)
+
+        # Deleting a file succeeds
+        resp = self.client.post("/api/import/delete-file", json={"path": "to_delete.json"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.get_json()["ok"])
+        self.assertFalse(fpath.exists())
+
+        # Deleting non-existent file returns 400
+        resp_missing = self.client.post("/api/import/delete-file", json={"path": "to_delete.json"})
+        self.assertEqual(resp_missing.status_code, 400)
+
+        # Deleting a directory returns 400
+        resp_dir = self.client.post("/api/import/delete-file", json={"path": "subdir"})
+        self.assertEqual(resp_dir.status_code, 400)
+
+        # Traversal is blocked
+        resp_trav = self.client.post("/api/import/delete-file", json={"path": "../outside.json"})
+        self.assertEqual(resp_trav.status_code, 400)
+
+    def test_api_import_jobs_and_view_listing(self):
+        self._write_json("queued.json", [{"link": "https://example.com/q1"}])
+        enq = self.client.post(
+            "/api/import/enqueue",
+            json={"path": "queued.json", "target": "links"},
+        )
+        self.assertEqual(enq.status_code, 200)
+
+        resp_jobs = self.client.get("/api/import/jobs")
+        self.assertEqual(resp_jobs.status_code, 200)
+        data = resp_jobs.get_json()
+        self.assertTrue(data["ok"])
+        self.assertEqual(len(data["active_jobs"]), 1)
+        self.assertEqual(data["active_jobs"][0]["subject"], "queued.json")
+
+        resp_view = self.client.get("/import")
+        self.assertEqual(resp_view.status_code, 200)
+        html = resp_view.get_data(as_text=True)
+        self.assertIn("Import Jobs", html)
+        self.assertIn("queued.json", html)

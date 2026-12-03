@@ -43,6 +43,7 @@ class ImportJobHandler(BaseJobHandler):
         target = "auto"
         conflict_strategy = "skip"
         import_root = None
+        delete_after_import = False
 
         if job.args and job.args.strip():
             try:
@@ -54,6 +55,9 @@ class ImportJobHandler(BaseJobHandler):
                     ).strip()
                     if parsed_args.get("import_root"):
                         import_root = str(parsed_args["import_root"]).strip()
+                    delete_after_import = bool(
+                        parsed_args.get("delete_after_import", False)
+                    )
             except Exception as err:
                 err_msg = f"Invalid JSON arguments for import job #{job.id}: {err}"
                 LoggingRepository(session).log(
@@ -95,6 +99,20 @@ class ImportJobHandler(BaseJobHandler):
         skipped = summary["skipped"]
         failed = summary["failed"]
         files_processed = summary["files_processed"]
+
+        if delete_after_import and files_processed > 0:
+            try:
+                resolved = ImportService.resolve_import_path(
+                    raw_path, import_root=import_root
+                )
+                if resolved.is_file():
+                    resolved.unlink()
+            except Exception as cleanup_err:
+                logger.warning(
+                    "Failed to delete processed batch import file '%s': %s",
+                    raw_path,
+                    cleanup_err,
+                )
         msg = (
             f"Import completed for '{raw_path}': "
             f"{imported} imported, {skipped} skipped, {failed} failed "

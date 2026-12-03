@@ -564,10 +564,47 @@ def batch_add():
             success=False, error="Empty or invalid links list", status_code=400
         )
 
-    # Input limit: max 200 links per field/batch (as defined in markdown/PROJECT.md)
-    candidate_links = raw_links[:200]
+    # Inline limit: up to 200 links processed synchronously; larger batches are written
+    # to a unique JSON file in the import directory and queued as a background job.
+    cleaned_links = [(raw or "").strip() for raw in raw_links if (raw or "").strip()]
+    if not cleaned_links:
+        return api_response(
+            success=False, error="Empty or invalid links list", status_code=400
+        )
 
     session = get_session()
+
+    if len(cleaned_links) > 200:
+        from yafr.services.import_service import ImportService
+
+        records = [
+            {
+                "link": link,
+                "tags": default_tags,
+                "read_later": read_later,
+                "ignore_policy": ignore_policy,
+            }
+            for link in cleaned_links
+        ]
+        queued = ImportService.enqueue_batch_import(
+            records=records,
+            target="links",
+            session=session,
+            prefix="batch_links",
+        )
+        return api_response(
+            success=True,
+            data={
+                "queued": True,
+                "job_id": queued["job_id"],
+                "job_type": queued["job_type"],
+                "file": queued["file"],
+                "total_submitted": len(cleaned_links),
+            },
+            message=f"Queued {len(cleaned_links)} links for background import (Job #{queued['job_id']}).",
+        )
+
+    candidate_links = cleaned_links
     builder = EntryBuilder(session=session)
 
     added_entries = []

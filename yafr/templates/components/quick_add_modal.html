@@ -20,7 +20,7 @@
           </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link rounded-pill fw-semibold" id="batch-link-tab" data-bs-toggle="pill" data-bs-target="#batch-link-pane" type="button" role="tab" aria-controls="batch-link-pane" aria-selected="false">
-              <i class="bi bi-collection me-1"></i>Batch Links (Up to 200)
+              <i class="bi bi-collection me-1"></i>Batch Links
             </button>
           </li>
         </ul>
@@ -124,7 +124,7 @@
                   <label for="quick-add-batch-urls" class="form-label fw-semibold mb-0">
                     Paste Links (One per line) <span class="text-danger">*</span>
                   </label>
-                  <span class="badge bg-secondary-subtle text-secondary-emphasis" id="quick-add-batch-counter">0 / 200 links</span>
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis" id="quick-add-batch-counter">0 links</span>
                 </div>
                 <textarea 
                   class="form-control font-monospace shadow-sm" 
@@ -134,7 +134,7 @@
                   required
                   autofocus
                 ></textarea>
-                <div class="form-text small">Maximum 200 links per submission. Whitespace is automatically stripped.</div>
+                <div class="form-text small">Up to 200 links are added immediately; larger batches are saved to a file and queued as a background import job.</div>
               </div>
 
               <!-- Default Tags for Batch -->

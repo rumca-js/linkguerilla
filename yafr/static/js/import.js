@@ -9,6 +9,8 @@
   const conflictSelect = document.getElementById("import-conflict-select");
   const validateBtn = document.getElementById("validate-path-btn");
   const refreshBtn = document.getElementById("refresh-import-files-btn");
+  const refreshJobsBtn = document.getElementById("refresh-import-jobs-btn");
+  const jobsContainer = document.getElementById("import-jobs-container");
   const selectRootBtn = document.getElementById("select-root-btn");
   const filesList = document.getElementById("import-files-list");
   const validationFeedback = document.getElementById("path-validation-feedback");
@@ -112,8 +114,16 @@
           const badge = entry.is_dir
             ? escapeHtml(entry.file_count) + " json"
             : escapeHtml(entry.size_bytes) + " B";
+          const deleteBtn = entry.is_dir
+            ? ""
+            : '<button type="button" class="btn btn-sm btn-outline-danger me-2 delete-import-file-btn" data-path="' +
+              escapeHtml(entry.path) +
+              '" title="Delete ' +
+              escapeHtml(entry.name) +
+              '"><i class="bi bi-trash"></i></button>';
           return (
-            '<button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center import-entry-item" data-path="' +
+            '<div class="list-group-item d-flex justify-content-between align-items-center gap-2 p-0">' +
+            '<button type="button" class="btn btn-link text-decoration-none text-reset text-start flex-grow-1 d-flex justify-content-between align-items-center py-2 px-3 import-entry-item" data-path="' +
             escapeHtml(entry.path) +
             '">' +
             '<span class="text-truncate me-2">' +
@@ -123,7 +133,9 @@
             '<span class="badge bg-secondary-subtle text-secondary rounded-pill">' +
             badge +
             "</span>" +
-            "</button>"
+            "</button>" +
+            deleteBtn +
+            "</div>"
           );
         })
         .join("");
@@ -132,7 +144,42 @@
     }
   }
 
+  async function deleteImportFile(filePath) {
+    if (!confirm("Delete '" + filePath + "' from the import directory?")) {
+      return;
+    }
+    try {
+      const resp = await fetch("/api/import/delete-file", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: filePath }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.ok) {
+        if ((pathInput.value || "").trim() === filePath) {
+          pathInput.value = ".";
+          validationFeedback.innerHTML = "";
+        }
+        showAlert("success", escapeHtml(data.message || "File deleted."));
+        await refreshFileList();
+      } else {
+        showAlert("danger", escapeHtml(data.error || "Failed to delete file."));
+      }
+    } catch (err) {
+      showAlert("danger", escapeHtml(err.message || "Failed to delete file."));
+    }
+  }
+
   filesList.addEventListener("click", function (event) {
+    const deleteBtn = event.target.closest(".delete-import-file-btn");
+    if (deleteBtn) {
+      event.stopPropagation();
+      const targetPath = deleteBtn.getAttribute("data-path");
+      if (targetPath) {
+        deleteImportFile(targetPath);
+      }
+      return;
+    }
     const item = event.target.closest(".import-entry-item");
     if (!item) return;
     pathInput.value = item.getAttribute("data-path") || ".";
@@ -150,8 +197,88 @@
     validateBtn.addEventListener("click", validatePath);
   }
 
+  async function refreshImportJobs() {
+    if (!jobsContainer) return;
+    try {
+      const resp = await fetch("/api/import/jobs");
+      const data = await resp.json();
+      if (!data.ok) return;
+
+      const active = data.active_jobs || [];
+      const history = data.history || [];
+
+      let html = '<div class="mb-3"><div class="small fw-semibold text-uppercase text-muted mb-2">Queued / Active</div>';
+      if (active.length === 0) {
+        html += '<div class="text-muted small">No active or queued import jobs.</div>';
+      } else {
+        html += '<div class="list-group list-group-flush">';
+        html += active
+          .map(function (j) {
+            const errBadge = j.errors > 0
+              ? '<span class="badge bg-danger-subtle text-danger">' + escapeHtml(j.errors) + " error(s)</span>"
+              : "";
+            const statusBadge = j.enabled
+              ? '<span class="badge bg-info-subtle text-info">Queued</span>'
+              : '<span class="badge bg-secondary-subtle text-secondary">Paused</span>';
+            const argsSpan = j.args
+              ? '<span class="text-muted small ms-2">' + escapeHtml(j.args) + "</span>"
+              : "";
+            return (
+              '<div class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">' +
+              '<div><span class="badge bg-primary-subtle text-primary me-2">#' +
+              escapeHtml(j.id) +
+              "</span><code>" +
+              escapeHtml(j.subject) +
+              "</code>" +
+              argsSpan +
+              '</div><div class="d-flex align-items-center gap-2">' +
+              errBadge +
+              statusBadge +
+              "</div></div>"
+            );
+          })
+          .join("");
+        html += "</div>";
+      }
+      html += "</div>";
+
+      if (history.length > 0) {
+        html += '<div class="pt-2 border-top"><div class="small fw-semibold text-uppercase text-muted mb-2">Recent History</div><div class="list-group list-group-flush">';
+        html += history
+          .map(function (h) {
+            const cls = h.status === "error" ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success";
+            const msgSpan = h.message ? '<span class="text-muted small ms-2">' + escapeHtml(h.message) + "</span>" : "";
+            return (
+              '<div class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">' +
+              '<div><span class="badge bg-secondary-subtle text-secondary me-2">#' +
+              escapeHtml(h.id) +
+              "</span><code>" +
+              escapeHtml(h.subject) +
+              "</code>" +
+              msgSpan +
+              '</div><span class="badge ' +
+              cls +
+              '">' +
+              escapeHtml(h.status || "completed") +
+              "</span></div>"
+            );
+          })
+          .join("");
+        html += "</div></div>";
+      }
+
+      jobsContainer.innerHTML = html;
+    } catch (err) {
+      // ignore transient refresh failures
+    }
+  }
+
   if (refreshBtn) {
     refreshBtn.addEventListener("click", refreshFileList);
+  }
+
+  if (refreshJobsBtn) {
+    refreshJobsBtn.addEventListener("click", refreshImportJobs);
   }
 
   importForm.addEventListener("submit", async function (event) {
@@ -182,6 +309,7 @@
           escapeHtml(data.message || "Import job enqueued.") +
             ' <a href="/jobs" class="alert-link ms-2">View Jobs &rarr;</a>'
         );
+        await refreshImportJobs();
       } else {
         showAlert("danger", escapeHtml(data.error || "Failed to enqueue import job."));
       }

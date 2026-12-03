@@ -8,16 +8,20 @@ BlockEntry, and duplicate skipping).
 """
 
 from abc import ABC, abstractmethod
+from datetime import datetime, timezone
 import json
 import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
+import uuid
 
+from linkarchivetools.model.definitions import ReadLater
 from sqlalchemy.orm import Session
 
 from yafr.config import Config
 from yafr.db.session import get_session
 from yafr.services.entry_builder import EntryBuilder
+from yafr.services.job_service import JOB_IMPORT_FROM_FILES, JobService
 from yafr.services.source_builder import SourceBuilder
 
 logger = logging.getLogger(__name__)
@@ -129,12 +133,15 @@ class JsonLinkImporter(BaseImporter):
                 tags=tags,
                 commit=False,
                 check_duplicates=(conflict_strategy == "skip"),
+                ignore_policy=bool(rec.get("ignore_policy", False)),
                 bookmarked=bool(rec.get("bookmarked", False)),
                 permanent=bool(rec.get("permanent", False)),
                 source_url=rec.get("source_url"),
             )
 
             if entry is not None:
+                if rec.get("read_later"):
+                    session.add(ReadLater(entry_id=entry.id, user_id=1))
                 imported += 1
                 pending_batch += 1
                 if pending_batch >= BATCH_COMMIT_SIZE:
@@ -594,4 +601,90 @@ class ImportService:
             "failed": total_failed,
             "files_processed": files_processed,
             "errors": all_errors,
+        }
+
+    @classmethod
+    def enqueue_batch_import(
+        cls,
+        records: List[Dict[str, Any]],
+        target: str,
+        conflict_strategy: str = "skip",
+        session: Optional[Session] = None,
+        import_root: Optional[Union[str, Path]] = None,
+        prefix: str = "batch",
+    ) -> Dict[str, Any]:
+        """
+        Writes a collision-free JSON file inside the dedicated import directory
+        and enqueues JOB_IMPORT_FROM_FILES with delete_after_import=True.
+        """
+        norm_target = (target or "auto").strip().lower()
+        if norm_target not in SUPPORTED_IMPORT_TARGETS:
+            raise ValueError(
+                f"Unsupported import target '{target}'. Must be one of {SUPPORTED_IMPORT_TARGETS}."
+            )
+
+        root = cls.get_import_root(import_root=import_root, create=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        unique_id = uuid.uuid4().hex[:8]
+        safe_prefix = "".join(
+            ch for ch in (prefix or "batch") if ch.isalnum() or ch in ("-", "_")
+        ) or "batch"
+        filename = f"{safe_prefix}_{stamp}_{unique_id}.json"
+        file_path = root / filename
+        file_path.write_text(
+            json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+        sess = session or get_session()
+        args_json = json.dumps(
+            {
+                "target": norm_target,
+                "conflict_strategy": conflict_strategy,
+                "delete_after_import": True,
+            }
+        )
+        job = JobService.create_job(
+            job=JOB_IMPORT_FROM_FILES,
+            subject=filename,
+            args=args_json,
+            priority=50,
+            session=sess,
+        )
+        return {
+            "job_id": job.id,
+            "job_type": JOB_IMPORT_FROM_FILES,
+            "file": filename,
+            "count": len(records),
+        }
+
+    @classmethod
+    def delete_import_file(
+        cls,
+        raw_path: str,
+        import_root: Optional[Union[str, Path]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Deletes a single file strictly inside the dedicated import directory.
+        Refuses to delete the import root, directories, or paths outside import_root.
+        """
+        root = cls.get_import_root(import_root=import_root, create=True)
+        resolved = cls.resolve_import_path(raw_path, import_root=root)
+
+        if resolved == root:
+            raise ValueError("Cannot delete the import root directory.")
+        if not resolved.exists():
+            raise FileNotFoundError(
+                f"File '{cls._relative_display_path(resolved, root)}' does not exist."
+            )
+        if not resolved.is_file():
+            raise ValueError(
+                f"'{cls._relative_display_path(resolved, root)}' is a directory; only files can be deleted."
+            )
+
+        rel_path = cls._relative_display_path(resolved, root)
+        resolved.unlink()
+        return {
+            "ok": True,
+            "path": rel_path,
+            "message": f"Deleted '{rel_path}'.",
         }
