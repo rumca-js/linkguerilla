@@ -13,6 +13,7 @@ from yafr.db.block_repository import (
 )
 from yafr.db.config_repository import ConfigRepository
 from yafr.db.credentials_repository import CredentialsRepository
+from yafr.db.data_export_repository import DataExportRepository
 from yafr.db.entry_repository import EntryRepository
 from yafr.db.gateway_repository import GatewayRepository
 from yafr.db.history_repository import HistoryRepository
@@ -50,6 +51,7 @@ __all__ = [
     "fetch_and_split_block_list_url",
     "ConfigRepository",
     "CredentialsRepository",
+    "DataExportRepository",
     "EntryRepository",
     "GatewayRepository",
     "SourceRepository",

@@ -42,7 +42,7 @@
             <i class="bi bi-grid-3x3-gap me-1"></i>Gateways
           </a>
         </li>
-        {% set is_system_active = request.endpoint and (request.endpoint.startswith('logs.') or request.endpoint.startswith('database.') or request.endpoint.startswith('import_view.') or request.endpoint.startswith('config.') or request.endpoint.startswith('credentials.')) %}
+        {% set is_system_active = request.endpoint and (request.endpoint.startswith('logs.') or request.endpoint.startswith('database.') or request.endpoint.startswith('import_view.') or request.endpoint.startswith('export_view.') or request.endpoint.startswith('config.') or request.endpoint.startswith('credentials.')) %}
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle {% if is_system_active %}active{% endif %}" href="#" id="navbarSystemDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="System Management">
             <i class="bi bi-sliders me-1"></i>System
@@ -61,6 +61,11 @@
             <li>
               <a class="dropdown-item {% if request.endpoint and request.endpoint.startswith('import_view.') %}active{% endif %}" href="{{ url_for('import_view.import_view') }}" title="Data Import">
                 <i class="bi bi-box-arrow-in-down me-2"></i>Import
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item {% if request.endpoint and request.endpoint.startswith('export_view.') %}active{% endif %}" href="{{ url_for('export_view.export_view') }}" title="Data Export">
+                <i class="bi bi-box-arrow-up me-2"></i>Export
               </a>
             </li>
             <li><hr class="dropdown-divider"></li>

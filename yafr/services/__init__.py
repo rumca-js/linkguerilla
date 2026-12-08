@@ -7,6 +7,7 @@ from yafr.services.config_service import ConfigService
 from yafr.services.credentials_service import CredentialsService
 from yafr.services.database_service import DatabaseService
 from yafr.services.entry_builder import EntryBuilder, EntryLinkBuilder
+from yafr.services.export_service import ExportService
 from yafr.services.import_service import ImportService
 from yafr.services.job_service import JobService
 from yafr.services.preview_service import PreviewService
@@ -28,6 +29,7 @@ __all__ = [
     "DatabaseService",
     "EntryBuilder",
     "EntryLinkBuilder",
+    "ExportService",
     "ImportService",
     "JobService",
     "PreviewService",

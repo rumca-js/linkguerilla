@@ -3,6 +3,7 @@
 - [ ] **Data Export**: Implement OPML export for sources and JSON / plain link lists export for database entries.
 - [ ] **Entry List Batch UI Operations**: Add multi-select checkboxes and batch actions toolbar (bulk delete, batch tagging) to the entry list interface.
 - [ ] **Worker Handling on Database Replacement**: Define and implement restart/reconnect mechanism for background worker threads or processes when the active database file is replaced.
+- git support? or gitfile support
 
 # DONE
 

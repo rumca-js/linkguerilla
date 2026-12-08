@@ -11,6 +11,7 @@ from linkarchivetools.model.configurationentry import ConfigurationEntryService
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "table.db"
 DEFAULT_IMPORT_DIR = BASE_DIR / "import"
+DEFAULT_EXPORT_DIR = BASE_DIR / "export"
 
 
 def _load_version() -> str:
@@ -95,12 +96,23 @@ class Config:
     # Dedicated Import Directory - Defaults to import/
     IMPORT_DIR = os.environ.get("YAFR_IMPORT_DIR", str(DEFAULT_IMPORT_DIR))
 
+    # Dedicated Export Directory - Defaults to export/
+    EXPORT_DIR = os.environ.get("YAFR_EXPORT_DIR", str(DEFAULT_EXPORT_DIR))
+
     @classmethod
     def get_import_dir(cls) -> Path:
         """
         Resolves the configured import directory dynamically (honoring YAFR_IMPORT_DIR).
         """
         raw = os.environ.get("YAFR_IMPORT_DIR") or cls.IMPORT_DIR or str(DEFAULT_IMPORT_DIR)
+        return Path(raw).expanduser().resolve()
+
+    @classmethod
+    def get_export_dir(cls) -> Path:
+        """
+        Resolves the configured export directory dynamically (honoring YAFR_EXPORT_DIR).
+        """
+        raw = os.environ.get("YAFR_EXPORT_DIR") or cls.EXPORT_DIR or str(DEFAULT_EXPORT_DIR)
         return Path(raw).expanduser().resolve()
 
     # UI Configurations (Defaults loaded from or synced with configurationentry in database)

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} - Data Export{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+  <div class="row justify-content-center mt-4">
+    <div class="col-12 col-xl-10">
+
+      <!-- Header -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-box-arrow-up text-primary fs-4"></i>
+          <h4 class="mb-0">Data Export</h4>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" id="run-all-exports-btn">
+            <i class="bi bi-play-fill me-1"></i>Run All Enabled
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" id="refresh-export-files-btn">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh Files
+          </button>
+          <a href="{{ url_for('jobs.jobs_list') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm">
+            <i class="bi bi-cpu me-1"></i>View Jobs
+          </a>
+        </div>
+      </div>
+
+      <!-- Export Root Info -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <div class="text-muted small fw-semibold text-uppercase mb-1">Dedicated Export Directory</div>
+              <code class="fs-6" id="export-root-path">{{ export_root }}</code>
+            </div>
+            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-2">
+              <i class="bi bi-shield-lock me-1"></i>Sandboxed to Export Directory
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div id="export-status-banner" class="alert d-none mb-4" role="alert"></div>
+
+      <div class="row g-4">
+        <!-- Export Config Form & List -->
+        <div class="col-12 col-lg-7">
+          <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 fw-semibold" id="export-form-title">New Export Profile</h6>
+              <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="reset-export-form-btn">Cancel Edit</button>
+            </div>
+            <div class="card-body">
+              <form id="export-config-form">
+                <input type="hidden" id="export-config-id" value="">
+                <div class="row g-3">
+                  <div class="col-12 col-md-6">
+                    <label for="export-local-path" class="form-label small fw-semibold">Local Subdirectory</label>
+                    <input type="text" class="form-control form-control-sm" id="export-local-path" placeholder="e.g. daily_backup" value="">
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label for="export-data-mode" class="form-label small fw-semibold">Organization</label>
+                    <select class="form-select form-select-sm" id="export-data-mode">
+                      <option value="notime">notime (flat)</option>
+                      <option value="yearly">yearly</option>
+                      <option value="daily">daily</option>
+                    </select>
+                  </div>
+                  <div class="col-6 col-md-3">
+                    <label for="export-time" class="form-label small fw-semibold">Daily Time (UTC)</label>
+                    <input type="time" class="form-control form-control-sm" id="export-time">
+                  </div>
+                  <div class="col-12 d-flex flex-wrap gap-3 pt-1">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="export-enabled" checked>
+                      <label class="form-check-label small" for="export-enabled">Enabled</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="export-entries" checked>
+                      <label class="form-check-label small" for="export-entries">Export Entries (JSON)</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="export-bookmarks">
+                      <label class="form-check-label small" for="export-bookmarks">Bookmarks Only</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="export-permanents">
+                      <label class="form-check-label small" for="export-permanents">Permanents Only</label>
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <button type="submit" class="btn btn-primary btn-sm px-3">
+                      <i class="bi bi-save me-1"></i>Save Profile
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Profiles List -->
+          <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent border-bottom py-3">
+              <h6 class="mb-0 fw-semibold">Configured Export Profiles</h6>
+            </div>
+            <div class="card-body p-0">
+              <div id="export-configs-list" class="list-group list-group-flush">
+                <div class="p-3 text-muted small">Loading profiles...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generated Files Browser -->
+        <div class="col-12 col-lg-5">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-bottom py-3">
+              <h6 class="mb-0 fw-semibold">
+                <i class="bi bi-folder2-open me-2 text-primary"></i>Exported Files
+              </h6>
+            </div>
+            <div class="card-body p-0">
+              <div id="export-files-list" class="list-group list-group-flush">
+                {% if export_entries %}
+                  {% for entry in export_entries %}
+                  <div class="list-group-item d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+                    <span class="text-truncate small">
+                      {% if entry.is_dir %}
+                        <i class="bi bi-folder-fill text-warning me-2"></i>{{ entry.path }}
+                      {% else %}
+                        <i class="bi bi-filetype-json text-primary me-2"></i>{{ entry.path }}
+                      {% endif %}
+                    </span>
+                    {% if not entry.is_dir %}
+                      <a href="/api/export/download/{{ entry.path }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-download"></i>
+                      </a>
+                    {% endif %}
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="p-3 text-muted small">No exported files yet.</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/export.js') }}"></script>
+{% endblock %}

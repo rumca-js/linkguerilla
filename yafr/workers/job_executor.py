@@ -23,6 +23,7 @@ from linkarchivetools.model.definitions import (
     LinkDataModel,
 )
 from yafr.db.config_repository import ConfigRepository
+from yafr.db.data_export_repository import DataExportRepository
 from yafr.db.gateway_repository import GatewayRepository
 from yafr.db.job_repository import JobRepository
 from yafr.db.logging_repository import LoggingRepository
@@ -32,6 +33,7 @@ from yafr.db.system_operation_repository import SystemOperationRepository
 from yafr.services.source_service import SourceService
 from yafr.workers.jobs import (
     JOB_CLEANUP,
+    JOB_DATA_EXPORT,
     JOB_LINK_UPDATE_DATA,
     JOB_PROCESS_SOURCE,
     BaseJobHandler,
@@ -632,6 +634,71 @@ class JobExecutor:
         logger.info("Enqueued daily cleanup job (not yet run today).")
         return True
 
+    def enqueue_scheduled_exports_if_needed(
+        self,
+        session: Optional[Session] = None,
+        now: Optional[datetime] = None,
+    ) -> int:
+        """
+        Checks enabled DataExport configs with export_time set and enqueues
+        at most one JOB_DATA_EXPORT per config per day once export_time has passed.
+        """
+        sess = self._get_session(session)
+        scheduled_configs = DataExportRepository(sess).list_scheduled()
+        if not scheduled_configs:
+            return 0
+
+        current_dt = now or datetime.now(timezone.utc)
+        current_time = current_dt.time().replace(tzinfo=None)
+        today_start = current_dt.replace(hour=0, minute=0, second=0, microsecond=0)
+
+        job_repo = JobRepository(sess)
+        enqueued = 0
+
+        for config in scheduled_configs:
+            target_time = config.export_time
+            if target_time is None:
+                continue
+            if getattr(target_time, "tzinfo", None) is not None:
+                target_time = target_time.replace(tzinfo=None)
+            if current_time < target_time:
+                continue
+
+            subject = str(config.id)
+            existing_job = sess.execute(
+                select(BackgroundJob.id).where(
+                    BackgroundJob.job.in_((JOB_DATA_EXPORT, "JOB_DATA_EXPORT")),
+                    BackgroundJob.subject == subject,
+                    BackgroundJob.enabled == True,
+                )
+            ).scalar()
+            if existing_job:
+                continue
+
+            done_today = (
+                sess.execute(
+                    select(func.count(BackgroundJobHistory.id)).where(
+                        BackgroundJobHistory.job.in_((JOB_DATA_EXPORT, "JOB_DATA_EXPORT")),
+                        BackgroundJobHistory.subject == subject,
+                        BackgroundJobHistory.date_created >= today_start,
+                    )
+                ).scalar()
+                or 0
+            )
+            if done_today > 0:
+                continue
+
+            job_repo.enqueue_job(
+                job=JOB_DATA_EXPORT,
+                subject=subject,
+                priority=20,
+                enabled=True,
+            )
+            enqueued += 1
+            logger.info("Enqueued scheduled daily export job for config #%s.", config.id)
+
+        return enqueued
+
     def enqueue_outdated_jobs(
         self,
         session: Optional[Session] = None,
@@ -666,6 +733,13 @@ class JobExecutor:
                 return 1
         except Exception as err:
             logger.debug("Failed checking daily cleanup job: %s", err)
+
+        try:
+            exports_enqueued = self.enqueue_scheduled_exports_if_needed(session=session)
+            if exports_enqueued > 0:
+                return exports_enqueued
+        except Exception as err:
+            logger.debug("Failed checking scheduled export jobs: %s", err)
 
         return 0
 
