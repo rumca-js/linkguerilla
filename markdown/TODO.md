@@ -1,12 +1,13 @@
 # TODO
 
-- [ ] **Data Export**: Implement OPML export for sources and JSON / plain link lists export for database entries.
+- [ ] **Data Export (Additional Formats & Remote)**: Implement OPML export for sources, plain link lists / Markdown / RSS / HTML / ZIP / SQLite formats, and remote/git export targets.
 - [ ] **Entry List Batch UI Operations**: Add multi-select checkboxes and batch actions toolbar (bulk delete, batch tagging) to the entry list interface.
 - [ ] **Worker Handling on Database Replacement**: Define and implement restart/reconnect mechanism for background worker threads or processes when the active database file is replaced.
 - git support? or gitfile support
 
 # DONE
 
+- [x] **Data Export V1 (Local JSON Entries, UI & Background Worker)**: Sandboxed to dedicated `Config.get_export_dir()` (`YAFR_EXPORT_DIR`, defaulting to `export/`), `DataExportRepository`, `ExportService` (batched `JsonEntryExporter` with `notime`/`yearly`/`daily` grouping), `ExportJobHandler` (`JOB_DATA_EXPORT`), daily `export_time` scheduling in `JobExecutor`, `/api/export/*` endpoints, and `ExportView` (`/export`).
 - [x] **Data Import (UI & Background Worker)**: Sandboxed to dedicated `Config.get_import_dir()` (`YAFR_IMPORT_DIR`, defaulting to `import/`), `ImportView` (`/import`), `GET /api/import/files`, `POST /api/import/validate-path`, `POST /api/import/enqueue`, `ImportService`, and `ImportJobHandler` (`JOB_IMPORT_FROM_FILES`).
 - [x] **Containerization**: Provide `Dockerfile` and `docker-compose.yml` for containerized application and worker deployment.
 - [x] **Test Harness Verification**: Standard library `unittest` is used via `make test` / `python -m unittest discover tests` (unused `conftest.py` removed; `ARCHITECTURE.md` and `FILES.md` updated).
