@@ -28,23 +28,35 @@ class SchemaService:
         metadata_lookup: Optional[List[Dict[str, Any]]] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Dynamically returns all tables present in the database with their row counts.
+        Dynamically returns all tables present in the database or defined in
+        linkarchivetools.model.definitions, along with their row counts.
         """
+        import linkarchivetools.model.definitions as model_definitions
+
         eng = engine or get_engine()
         inspector = inspect(eng)
-        table_names = sorted(inspector.get_table_names())
+        existing_names = set(inspector.get_table_names())
+        model_names = set(model_definitions.Base.metadata.tables.keys())
+        table_names = sorted(existing_names | model_names)
 
         lookup_by_name = {m["table_name"]: m for m in (metadata_lookup or [])}
 
         tables_data = []
         with eng.connect() as conn:
             for name in table_names:
-                try:
-                    count = (
-                        conn.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar() or 0
-                    )
-                except Exception as err:
-                    logger.warning("Could not count rows for table %s: %s", name, err)
+                exists_in_db = name in existing_names
+                if exists_in_db:
+                    try:
+                        count = (
+                            conn.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar()
+                            or 0
+                        )
+                    except Exception as err:
+                        logger.warning(
+                            "Could not count rows for table %s: %s", name, err
+                        )
+                        count = 0
+                else:
                     count = 0
 
                 meta = lookup_by_name.get(name, {})
@@ -52,6 +64,7 @@ class SchemaService:
                     {
                         "name": name,
                         "row_count": count,
+                        "exists_in_db": exists_in_db,
                         "label": meta.get("label", name.capitalize()),
                         "description": meta.get("description", ""),
                         "icon": meta.get("icon", "bi-table"),

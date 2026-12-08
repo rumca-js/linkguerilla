@@ -479,6 +479,32 @@ class TestDatabaseWebRoutes(unittest.TestCase):
         self.assertIn("fixed_count", data)
         self.assertIn("results", data)
 
+    def test_missing_model_table_appears_in_tables_and_can_be_fixed(self):
+        """Tables defined in models (e.g. dataexport) remain visible in /api/database/tables even when missing from SQLite."""
+        from sqlalchemy import text
+        from yafr.db import get_engine
+
+        eng = get_engine()
+        with eng.begin() as conn:
+            conn.execute(text("DROP TABLE IF EXISTS dataexport"))
+
+        res_tables = self.client.get("/api/database/tables")
+        self.assertEqual(res_tables.status_code, 200)
+        by_name = {t["name"]: t for t in res_tables.get_json()["tables"]}
+        self.assertIn("dataexport", by_name)
+        self.assertFalse(by_name["dataexport"]["exists_in_db"])
+
+        res_fix = self.client.post(
+            "/api/database/tables/dataexport/fix",
+            json={"reapply_defaults": True},
+        )
+        self.assertEqual(res_fix.status_code, 200)
+        self.assertTrue(res_fix.get_json()["success"])
+
+        res_tables_after = self.client.get("/api/database/tables")
+        by_name_after = {t["name"]: t for t in res_tables_after.get_json()["tables"]}
+        self.assertTrue(by_name_after["dataexport"]["exists_in_db"])
+
 
 if __name__ == "__main__":
     unittest.main()

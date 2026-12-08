@@ -541,9 +541,12 @@ document.addEventListener("DOMContentLoaded", function () {
           tableSelect.empty();
           tableSelect.append('<option value="" disabled selected>Select a table to inspect...</option>');
           $.each(resp.tables, function (_, t) {
+            var suffix = t.exists_in_db === false
+              ? " (missing in DB)"
+              : " (" + t.row_count.toLocaleString() + " rows)";
             var opt = $("<option></option>")
               .attr("value", t.name)
-              .text(t.name + " (" + t.row_count.toLocaleString() + " rows)");
+              .text(t.name + suffix);
             tableSelect.append(opt);
           });
 

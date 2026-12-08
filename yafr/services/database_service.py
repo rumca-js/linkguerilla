@@ -138,6 +138,12 @@ DATABASE_TABLE_METADATA = [
         "description": "Directed navigation transitions between entries with frequency counters",
         "icon": "bi-arrow-left-right",
     },
+    {
+        "table_name": "dataexport",
+        "label": "Data Export",
+        "description": "Configured local and scheduled data export profiles",
+        "icon": "bi-box-arrow-up",
+    },
 ]
 
 
