@@ -660,6 +660,108 @@ class TestSourceServiceWithWrapper(unittest.TestCase):
             any("tracker-ads.net" in (log.detail_text or "") for log in logs)
         )
 
+    def test_fetch_rss_updates_title_when_default_or_empty(self):
+        """RSS fetch updates source.title when title matches source.url or is empty."""
+        rss_source = self.source_repo.add_source(
+            url="https://example.com/default-title-feed.xml",
+            title="https://example.com/default-title-feed.xml",
+            source_type="RSS",
+            enabled=True,
+        )
+        sample_rss = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <title>Discovered RSS Title</title>
+            <link>https://example.com</link>
+            <item>
+              <title>Item 1</title>
+              <link>https://example.com/item-1</link>
+            </item>
+          </channel>
+        </rss>"""
+
+        mock_resp = PageResponseObject(
+            url=rss_source.url,
+            status_code=200,
+            text=sample_rss,
+            binary=sample_rss.encode("utf-8"),
+        )
+
+        with (
+            patch.object(BaseUrl, "get_response", return_value=mock_resp),
+            patch.object(BaseUrl, "get_title", return_value="Discovered RSS Title"),
+        ):
+            res = SourceService.fetch_source(rss_source.id, session=self.session)
+            self.assertTrue(res.get("success"))
+
+        refreshed = self.source_repo.get_by_id(rss_source.id)
+        self.assertEqual(refreshed.title, "Discovered RSS Title")
+
+    def test_fetch_rss_preserves_custom_title(self):
+        """RSS fetch does not overwrite a user-customized source.title."""
+        rss_source = self.source_repo.add_source(
+            url="https://example.com/custom-title-feed.xml",
+            title="My Custom Feed Name",
+            source_type="RSS",
+            enabled=True,
+        )
+        sample_rss = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0">
+          <channel>
+            <title>Upstream Feed Title</title>
+            <link>https://example.com</link>
+            <item>
+              <title>Item 1</title>
+              <link>https://example.com/item-2</link>
+            </item>
+          </channel>
+        </rss>"""
+
+        mock_resp = PageResponseObject(
+            url=rss_source.url,
+            status_code=200,
+            text=sample_rss,
+            binary=sample_rss.encode("utf-8"),
+        )
+
+        with (
+            patch.object(BaseUrl, "get_response", return_value=mock_resp),
+            patch.object(BaseUrl, "get_title", return_value="Discovered RSS Title"),
+        ):
+            res = SourceService.fetch_source(rss_source.id, session=self.session)
+            self.assertTrue(res.get("success"))
+
+        refreshed = self.source_repo.get_by_id(rss_source.id)
+        self.assertEqual(refreshed.title, "My Custom Feed Name")
+
+    def test_fetch_parse_updates_title_when_default(self):
+        """PARSE fetch updates source.title when title matches source.url."""
+        parse_source = self.source_repo.add_source(
+            url="https://example.com/articles/",
+            title="https://example.com/articles",
+            source_type="PARSE",
+            enabled=True,
+        )
+        sample_html = """<html><head><title>Articles Index</title></head>
+        <body><a href="https://example.com/articles/post-1">Post 1</a></body></html>"""
+
+        mock_resp = PageResponseObject(
+            url=parse_source.url,
+            status_code=200,
+            text=sample_html,
+            binary=sample_html.encode("utf-8"),
+        )
+
+        with (
+            patch.object(BaseUrl, "get_response", return_value=mock_resp),
+            patch.object(BaseUrl, "get_title", return_value="Articles Index"),
+        ):
+            res = SourceService.fetch_source(parse_source.id, session=self.session)
+            self.assertTrue(res.get("success"))
+
+        refreshed = self.source_repo.get_by_id(parse_source.id)
+        self.assertEqual(refreshed.title, "Articles Index")
+
 
 class TestWebToolsStatusApi(unittest.TestCase):
     """

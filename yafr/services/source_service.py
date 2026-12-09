@@ -595,6 +595,29 @@ class SourceService:
         }
 
     @classmethod
+    def _update_source_title(
+        cls,
+        source: SourcesTable,
+        fetched_title: Optional[str],
+    ) -> None:
+        """
+        Updates source.title from fetched feed/page metadata only when the existing
+        title is empty or matches source.url, preserving user-customized titles.
+        """
+        cleaned_title = (fetched_title or "").strip()
+        if not cleaned_title:
+            return
+
+        current_title = (source.title or "").strip()
+        source_url = (source.url or "").strip()
+        if (
+            not current_title
+            or current_title == source_url
+            or (source_url and current_title.rstrip("/") == source_url.rstrip("/"))
+        ):
+            source.title = cleaned_title
+
+    @classmethod
     def _execute_source_pipeline(
         cls,
         source: SourcesTable,
@@ -621,6 +644,7 @@ class SourceService:
         if result.is_unchanged:
             return cls._record_operational_unchanged(source, op_data, session)
 
+        cls._update_source_title(source, result.title)
         entries_added = cls._save_entries(result.raw_entries, source, session)
         entries_removed = cls._remove_unlisted_entries(
             source, result.raw_entries, session
@@ -683,6 +707,7 @@ class FetchExtractionResult:
         is_unchanged: bool = False,
         error: Optional[str] = None,
         consume: Optional[bool] = None,
+        title: Optional[str] = None,
     ) -> None:
         self.raw_entries = raw_entries or []
         self.page_hash = page_hash
@@ -690,6 +715,16 @@ class FetchExtractionResult:
         self.is_unchanged = is_unchanged
         self.error = error
         self.consume = consume
+        self.title = title
+
+
+def _extract_web_title(web_client: WebToolsWrapper, source: SourcesTable) -> Optional[str]:
+    """Safely extracts a non-empty page/feed title from WebToolsWrapper."""
+    try:
+        return web_client.get_title()
+    except Exception as err:
+        logger.debug("Error extracting title for source %s: %s", source.id, err)
+        return None
 
 
 class RssSourceExtractor:
@@ -807,6 +842,7 @@ class RssSourceExtractor:
             page_hash=page_hash,
             body_hash=body_hash,
             is_unchanged=False,
+            title=_extract_web_title(web_client, source),
         )
 
 
@@ -985,4 +1021,5 @@ class ParseSourceExtractor:
             page_hash=page_hash,
             body_hash=body_hash,
             is_unchanged=False,
+            title=_extract_web_title(web_client, source),
         )
