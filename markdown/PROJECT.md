@@ -230,7 +230,12 @@ It should be possible to download a new database .db file from the internet, or 
  - DatabaseView - shows database information
  - StatusView - shows status of app, if background task reading jobs is working
  - ConfigurationView - allows user to change configurationentry properties (display style)
- - ExportView - provides ability to export data. Can export sources into OPML, pure link list, entries from linkdatamodel into lists of ilnks
+ - ExportView (`/export`) - provides ability to manage `DataExport` profiles and browse/download exported files sandboxed under `Config.get_export_dir()` (`YAFR_EXPORT_DIR`).
+   - Currently supports local JSON entry exports (`export_type="local"`, `format_json=True`, `export_entries=True`) with optional `export_entries_bookmarks` / `export_entries_permanents` filters, daily UTC scheduling (`export_time`), and `remote_path` configuration (stored on the profile for future remote/git export workflows).
+   - Organization modes (`export_data`) are implemented by dedicated `JsonEntryExporter` subclasses in `yafr/services/export_service.py`:
+     - `notime` (`NotimeJsonEntryExporter`): writes `entries.json` directly into the configured `local_path` directory.
+     - `yearly` (`YearlyJsonEntryExporter`): groups entries into per-year directories (`YYYY/entries.json`, or `unknown/entries.json`).
+     - `daily` (`DailyJsonEntryExporter`): groups entries into nested `YYYY/MM/YYYY-MM-DD/entries.json` directories (or `unknown/entries.json`), allowing `yearly` and `daily` exports to share a directory.
  - ImportView (`/import`) - provides ability to import data from host filesystem files or directories. Users select a host file or directory path, choose a target data model (`auto`, `links` into `linkdatamodel`, `sources` into `sourcedatamodel`), and submit to enqueue an asynchronous background job (`JOB_IMPORT_FROM_FILES`). Supports JSON imports initially with an extensible architecture for OPML and plain link lists. Automatically skips existing duplicates to protect curated metadata.
  - provide ability to add/edit search views
  - GatewaysEditView - manages gateways displayed in the gateway directory on EntriesListView. Users can add gateways, remove existing gateways, or reset the active database's gateway set to the built-in defaults. Changes are saved to the active database and become visible in the directory.

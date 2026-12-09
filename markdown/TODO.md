@@ -7,7 +7,7 @@
 
 # DONE
 
-- [x] **Data Export V1 (Local JSON Entries, UI & Background Worker)**: Sandboxed to dedicated `Config.get_export_dir()` (`YAFR_EXPORT_DIR`, defaulting to `export/`), `DataExportRepository`, `ExportService` (batched `JsonEntryExporter` with `notime`/`yearly`/`daily` grouping), `ExportJobHandler` (`JOB_DATA_EXPORT`), daily `export_time` scheduling in `JobExecutor`, `/api/export/*` endpoints, and `ExportView` (`/export`).
+- [x] **Data Export V1 (Local JSON Entries, UI & Background Worker)**: Sandboxed to dedicated `Config.get_export_dir()` (`YAFR_EXPORT_DIR`, defaulting to `export/`), `DataExportRepository`, `ExportService` (batched `NotimeJsonEntryExporter`, `YearlyJsonEntryExporter`, and `DailyJsonEntryExporter` writing `entries.json`, `YYYY/entries.json`, and `YYYY/MM/YYYY-MM-DD/entries.json` respectively), `remote_path` profile configuration in UI/API, `ExportJobHandler` (`JOB_DATA_EXPORT`), daily `export_time` scheduling in `JobExecutor`, `/api/export/*` endpoints, and `ExportView` (`/export`).
 - [x] **Data Import (UI & Background Worker)**: Sandboxed to dedicated `Config.get_import_dir()` (`YAFR_IMPORT_DIR`, defaulting to `import/`), `ImportView` (`/import`), `GET /api/import/files`, `POST /api/import/validate-path`, `POST /api/import/enqueue`, `ImportService`, and `ImportJobHandler` (`JOB_IMPORT_FROM_FILES`).
 - [x] **Containerization**: Provide `Dockerfile` and `docker-compose.yml` for containerized application and worker deployment.
 - [x] **Test Harness Verification**: Standard library `unittest` is used via `make test` / `python -m unittest discover tests` (unused `conftest.py` removed; `ARCHITECTURE.md` and `FILES.md` updated).

@@ -1287,3 +1287,50 @@ Following the project requirement to **"prefer having small server functions tha
   ```
 - **Offline Capable**: Yes.
 
+---
+
+### 2.11 Export View & API (`/export`, `/api/export`)
+
+#### `GET /export`
+- **Purpose**: Renders **ExportView** for managing `DataExport` profiles and browsing/downloading files inside `Config.get_export_dir()`.
+- **Offline Capable**: Yes.
+
+#### `GET /api/export/configs`
+- **Purpose**: Lists all `DataExport` configuration profiles.
+- **Offline Capable**: Yes.
+
+#### `POST /api/export/configs`
+- **Purpose**: Creates a new `DataExport` profile.
+- **Request Parameters / Body**:
+  - `local_path` (string, optional, default `""`): Subdirectory relative to `Config.get_export_dir()`.
+  - `remote_path` (string, optional, default `""`): Optional remote/git repository URL (stored on profile for future remote export).
+  - `export_type` (string, optional, default `"local"`): Supported: `"local"`.
+  - `export_data` (string, optional, default `"notime"`): Organization mode:
+    - `"notime"`: writes `entries.json` directly into `local_path`.
+    - `"yearly"`: writes `YYYY/entries.json` (or `unknown/entries.json`).
+    - `"daily"`: writes `YYYY/MM/YYYY-MM-DD/entries.json` (or `unknown/entries.json`).
+  - `export_time` (string, optional): Daily UTC schedule in `HH:MM` or `HH:MM:SS` format.
+  - `enabled`, `export_entries`, `export_entries_bookmarks`, `export_entries_permanents`, `format_json` (booleans).
+- **Offline Capable**: Yes.
+
+#### `PUT /api/export/configs/<int:config_id>`
+- **Purpose**: Updates an existing `DataExport` profile (supports partial updates of the same fields as `POST /api/export/configs`).
+- **Offline Capable**: Yes.
+
+#### `DELETE /api/export/configs/<int:config_id>`
+- **Purpose**: Deletes a `DataExport` profile.
+- **Offline Capable**: Yes.
+
+#### `POST /api/export/enqueue`
+- **Purpose**: Enqueues `JOB_DATA_EXPORT` (`data-export`) for a specific `config_id` or all enabled profiles when `config_id` is omitted.
+- **Offline Capable**: Yes.
+
+#### `GET /api/export/files`
+- **Purpose**: Lists directories and files under `Config.get_export_dir()`.
+- **Offline Capable**: Yes.
+
+#### `GET /api/export/download/<path:filepath>`
+- **Purpose**: Downloads an exported file strictly within `Config.get_export_dir()`.
+- **Offline Capable**: Yes.
+
+
