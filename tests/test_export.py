@@ -227,7 +227,36 @@ class TestExportService(unittest.TestCase):
 
         daily_summary = ExportService.run_export(cfg_daily, session=self.session, batch_size=1)
         self.assertEqual(daily_summary["exported"], 3)
-        self.assertEqual(daily_summary["buckets"], ["2024-05-10", "2025-01-15", "unknown"])
+        self.assertEqual(
+            daily_summary["buckets"],
+            ["2024/05/2024-05-10", "2025/01/2025-01-15", "unknown"],
+        )
+        self.assertEqual(
+            len(json.loads((self.export_root / "by_day" / "2024" / "05" / "2024-05-10" / "entries.json").read_text("utf-8"))),
+            1,
+        )
+        self.assertEqual(
+            len(json.loads((self.export_root / "by_day" / "2025" / "01" / "2025-01-15" / "entries.json").read_text("utf-8"))),
+            1,
+        )
+        self.assertEqual(
+            len(json.loads((self.export_root / "by_day" / "unknown" / "entries.json").read_text("utf-8"))),
+            1,
+        )
+
+    def test_yearly_and_daily_can_share_target_directory(self):
+        self._seed_entries()
+        cfg_yearly = self.repo.create(local_path="shared", export_data="yearly")
+        cfg_daily = self.repo.create(local_path="shared", export_data="daily")
+        self.repo.commit()
+
+        ExportService.run_export(cfg_yearly, session=self.session)
+        ExportService.run_export(cfg_daily, session=self.session)
+
+        self.assertTrue((self.export_root / "shared" / "2024" / "entries.json").is_file())
+        self.assertTrue(
+            (self.export_root / "shared" / "2024" / "05" / "2024-05-10" / "entries.json").is_file()
+        )
 
     def test_bookmark_and_permanent_filters_and_unsupported_flags(self):
         self._seed_entries()
@@ -540,11 +569,11 @@ class TestExportApi(unittest.TestCase):
         files_res = self.client.get("/api/export/files")
         self.assertEqual(files_res.status_code, 200)
         paths = [e["path"] for e in files_res.get_json()["entries"]]
-        self.assertIn("e2e_archive/2025-06-01/entries.json", paths)
+        self.assertIn("e2e_archive/2025/06/2025-06-01/entries.json", paths)
         self.assertIn("e2e_archive/unknown/entries.json", paths)
 
         dl_1 = self.client.get(
-            "/api/export/download/e2e_archive/2025-06-01/entries.json"
+            "/api/export/download/e2e_archive/2025/06/2025-06-01/entries.json"
         )
         self.assertEqual(dl_1.status_code, 200)
         payload_1 = json.loads(dl_1.data.decode("utf-8"))
@@ -743,11 +772,11 @@ class TestExportApi(unittest.TestCase):
         files_res = self.client.get("/api/export/files")
         self.assertEqual(files_res.status_code, 200)
         paths = [e["path"] for e in files_res.get_json()["entries"]]
-        self.assertIn("e2e_archive/2025-06-01/entries.json", paths)
+        self.assertIn("e2e_archive/2025/06/2025-06-01/entries.json", paths)
         self.assertIn("e2e_archive/unknown/entries.json", paths)
 
         dl_1 = self.client.get(
-            "/api/export/download/e2e_archive/2025-06-01/entries.json"
+            "/api/export/download/e2e_archive/2025/06/2025-06-01/entries.json"
         )
         self.assertEqual(dl_1.status_code, 200)
         payload_1 = json.loads(dl_1.data.decode("utf-8"))

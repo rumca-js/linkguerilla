@@ -85,18 +85,17 @@ class JsonEntryExporter(BaseExporter):
         }
 
     @staticmethod
-    def _bucket_for_entry(entry: LinkDataModel, mode: str) -> str:
-        if mode == "notime":
-            return "."
+    def _entry_timestamp(entry: LinkDataModel) -> Optional[datetime]:
         dt = entry.date_published or entry.date_created
         if dt is None:
-            return "unknown"
+            return None
         if dt.tzinfo is not None:
-            dt = dt.astimezone(timezone.utc)
-        if mode == "yearly":
-            return dt.strftime("%Y")
-        if mode == "daily":
-            return dt.strftime("%Y-%m-%d")
+            return dt.astimezone(timezone.utc)
+        return dt
+
+    create_empty_root_file: bool = False
+
+    def _bucket_for_entry(self, entry: LinkDataModel) -> str:
         return "."
 
     @staticmethod
@@ -125,7 +124,6 @@ class JsonEntryExporter(BaseExporter):
         target_dir: Path,
         batch_size: int = DEFAULT_EXPORT_BATCH_SIZE,
     ) -> Dict[str, Any]:
-        mode = (config.export_data or "notime").strip().lower()
         target_dir.mkdir(parents=True, exist_ok=True)
         effective_batch_size = max(1, int(batch_size or DEFAULT_EXPORT_BATCH_SIZE))
 
@@ -163,7 +161,7 @@ class JsonEntryExporter(BaseExporter):
 
                 for entry in rows:
                     last_id = entry.id
-                    bucket = self._bucket_for_entry(entry, mode)
+                    bucket = self._bucket_for_entry(entry)
                     tmp_path, handle, count = _get_writer(bucket)
                     if count > 0:
                         handle.write(",\n")
@@ -178,7 +176,7 @@ class JsonEntryExporter(BaseExporter):
                 if len(rows) < effective_batch_size:
                     break
 
-            if not writers and mode == "notime":
+            if not writers and self.create_empty_root_file:
                 _get_writer(".")
 
             for bucket, (tmp_path, handle, _count) in writers.items():
@@ -209,6 +207,38 @@ class JsonEntryExporter(BaseExporter):
             "buckets": sorted(buckets),
             "errors": [],
         }
+
+
+class NotimeJsonEntryExporter(JsonEntryExporter):
+    """Exports all matching entries directly into target_dir/entries.json."""
+
+    create_empty_root_file = True
+
+    def _bucket_for_entry(self, entry: LinkDataModel) -> str:
+        return "."
+
+
+class YearlyJsonEntryExporter(JsonEntryExporter):
+    """Exports matching entries grouped into per-year directories (YYYY/entries.json)."""
+
+    def _bucket_for_entry(self, entry: LinkDataModel) -> str:
+        dt = self._entry_timestamp(entry)
+        return dt.strftime("%Y") if dt is not None else "unknown"
+
+
+class DailyJsonEntryExporter(JsonEntryExporter):
+    """Exports matching entries grouped into year/month/date directories (YYYY/MM/YYYY-MM-DD/entries.json)."""
+
+    def _bucket_for_entry(self, entry: LinkDataModel) -> str:
+        dt = self._entry_timestamp(entry)
+        return dt.strftime("%Y/%m/%Y-%m-%d") if dt is not None else "unknown"
+
+
+EXPORTER_STRATEGIES: Dict[str, type[BaseExporter]] = {
+    "notime": NotimeJsonEntryExporter,
+    "yearly": YearlyJsonEntryExporter,
+    "daily": DailyJsonEntryExporter,
+}
 
 
 class ExportService:
@@ -337,7 +367,9 @@ class ExportService:
         )
         active_session = session if session is not None else get_session()
 
-        exporter: BaseExporter = JsonEntryExporter()
+        export_mode = (config.export_data or "notime").strip().lower()
+        exporter_cls = EXPORTER_STRATEGIES[export_mode]
+        exporter: BaseExporter = exporter_cls()
         summary = exporter.export(
             session=active_session,
             config=config,
