@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const idInput = document.getElementById("export-config-id");
   const pathInput = document.getElementById("export-local-path");
+  const remotePathInput = document.getElementById("export-remote-path");
   const modeInput = document.getElementById("export-data-mode");
   const timeInput = document.getElementById("export-time");
   const enabledInput = document.getElementById("export-enabled");
@@ -24,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function resetForm() {
     idInput.value = "";
     pathInput.value = "";
+    if (remotePathInput) remotePathInput.value = "";
     modeInput.value = "notime";
     timeInput.value = "";
     enabledInput.checked = true;
@@ -56,6 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div>
           <div class="fw-semibold small">#${cfg.id} <code>${cfg.local_path || "."}</code> <span class="badge ${badgeClass} ms-1">${cfg.enabled ? "enabled" : "disabled"}</span></div>
           <div class="text-muted small">${cfg.export_type} / ${cfg.export_data}${timeLabel}</div>
+          <div class="text-muted small remote-path-label d-none"></div>
         </div>
         <div class="d-flex gap-1">
           <button type="button" class="btn btn-sm btn-outline-primary run-cfg-btn" ${cfg.enabled ? "" : "disabled"}>Run</button>
@@ -63,6 +66,11 @@ document.addEventListener("DOMContentLoaded", () => {
           <button type="button" class="btn btn-sm btn-outline-danger del-cfg-btn">Delete</button>
         </div>
       `;
+      if (cfg.remote_path) {
+        const remoteEl = item.querySelector(".remote-path-label");
+        remoteEl.textContent = `Remote: ${cfg.remote_path}`;
+        remoteEl.classList.remove("d-none");
+      }
 
       item.querySelector(".run-cfg-btn").addEventListener("click", async () => {
         const r = await fetch("/api/export/enqueue", {
@@ -77,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
       item.querySelector(".edit-cfg-btn").addEventListener("click", () => {
         idInput.value = cfg.id;
         pathInput.value = cfg.local_path || "";
+        if (remotePathInput) remotePathInput.value = cfg.remote_path || "";
         modeInput.value = cfg.export_data || "notime";
         timeInput.value = cfg.export_time ? cfg.export_time.slice(0, 5) : "";
         enabledInput.checked = !!cfg.enabled;
@@ -125,6 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     const payload = {
       local_path: pathInput.value.trim(),
+      remote_path: remotePathInput ? remotePathInput.value.trim() : "",
       export_type: "local",
       export_data: modeInput.value,
       export_time: timeInput.value || null,

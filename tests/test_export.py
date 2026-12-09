@@ -580,6 +580,37 @@ class TestExportApi(unittest.TestCase):
         self.assertEqual(len(payload_1), 1)
         self.assertEqual(payload_1[0]["title"], "E2E One")
 
+    def test_remote_path_crud_and_view(self):
+        remote_url = "https://github.com/rumca-js/RSS-Link-Database-2026.git"
+        res_create = self.client.post(
+            "/api/export/configs",
+            json={
+                "local_path": "git_export",
+                "remote_path": f"  {remote_url}  ",
+                "export_data": "daily",
+            },
+        )
+        self.assertEqual(res_create.status_code, 201)
+        created = res_create.get_json()["config"]
+        self.assertEqual(created["remote_path"], remote_url)
+
+        res_bad = self.client.post(
+            "/api/export/configs",
+            json={"local_path": "bad_remote", "remote_path": 12345},
+        )
+        self.assertEqual(res_bad.status_code, 400)
+
+        res_upd = self.client.put(
+            f"/api/export/configs/{created['id']}",
+            json={"remote_path": ""},
+        )
+        self.assertEqual(res_upd.status_code, 200)
+        self.assertEqual(res_upd.get_json()["config"]["remote_path"], "")
+
+        page_res = self.client.get("/export")
+        self.assertEqual(page_res.status_code, 200)
+        self.assertIn(b'id="export-remote-path"', page_res.data)
+
         # Simulate job completed and moved to BackgroundJobHistory today
         self.session.query(BackgroundJob).delete()
         self.session.add(
@@ -782,3 +813,34 @@ class TestExportApi(unittest.TestCase):
         payload_1 = json.loads(dl_1.data.decode("utf-8"))
         self.assertEqual(len(payload_1), 1)
         self.assertEqual(payload_1[0]["title"], "E2E One")
+
+    def test_remote_path_crud_and_view(self):
+        remote_url = "https://github.com/rumca-js/RSS-Link-Database-2026.git"
+        res_create = self.client.post(
+            "/api/export/configs",
+            json={
+                "local_path": "git_export",
+                "remote_path": f"  {remote_url}  ",
+                "export_data": "daily",
+            },
+        )
+        self.assertEqual(res_create.status_code, 201)
+        created = res_create.get_json()["config"]
+        self.assertEqual(created["remote_path"], remote_url)
+
+        res_bad = self.client.post(
+            "/api/export/configs",
+            json={"local_path": "bad_remote", "remote_path": 12345},
+        )
+        self.assertEqual(res_bad.status_code, 400)
+
+        res_upd = self.client.put(
+            f"/api/export/configs/{created['id']}",
+            json={"remote_path": ""},
+        )
+        self.assertEqual(res_upd.status_code, 200)
+        self.assertEqual(res_upd.get_json()["config"]["remote_path"], "")
+
+        page_res = self.client.get("/export")
+        self.assertEqual(page_res.status_code, 200)
+        self.assertIn(b'id="export-remote-path"', page_res.data)

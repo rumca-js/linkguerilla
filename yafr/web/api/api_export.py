@@ -120,7 +120,13 @@ def _extract_and_validate_fields(
         fields["local_path"] = cleaned_local
 
     if "remote_path" in payload:
-        fields["remote_path"] = str(payload.get("remote_path") or "").strip()
+        raw_remote = payload.get("remote_path")
+        if raw_remote is None:
+            fields["remote_path"] = ""
+        elif not isinstance(raw_remote, str):
+            raise ValueError("'remote_path' must be a string.")
+        else:
+            fields["remote_path"] = raw_remote.strip()
 
     if "export_time" in payload:
         fields["export_time"] = _parse_export_time(payload.get("export_time"))
