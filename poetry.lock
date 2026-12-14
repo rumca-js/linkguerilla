@@ -432,13 +432,13 @@ test = ["objgraph", "psutil", "setuptools"]
 
 [[package]]
 name = "idna"
-version = "3.21"
+version = "3.22"
 description = "Internationalized Domain Names in Applications (IDNA)"
 optional = false
 python-versions = ">=3.10"
 files = [
-    {file = "idna-3.21-py3-none-any.whl", hash = "sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7"},
-    {file = "idna-3.21.tar.gz", hash = "sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb"},
+    {file = "idna-3.22-py3-none-any.whl", hash = "sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"},
+    {file = "idna-3.22.tar.gz", hash = "sha256:136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed"},
 ]
 
 [package.extras]
@@ -474,13 +474,13 @@ i18n = ["Babel (>=2.7)"]
 
 [[package]]
 name = "linkarchivetools"
-version = "1.1.16"
+version = "1.1.21"
 description = "Link Archive Tools"
 optional = false
 python-versions = "<4.0,>=3.10"
 files = [
-    {file = "linkarchivetools-1.1.16-py3-none-any.whl", hash = "sha256:f432ef1361ee91dce2c6dd8fa92a103ce94c529277a3349a3265aed728821020"},
-    {file = "linkarchivetools-1.1.16.tar.gz", hash = "sha256:a0d5f317c3fcdad37de1712e64ff2739887f727356c86342fd64eb612d25139c"},
+    {file = "linkarchivetools-1.1.21-py3-none-any.whl", hash = "sha256:bec922dfdb7766fc23b52939e95b2ee75f9df7b751a41d655f57b7a82d30d36b"},
+    {file = "linkarchivetools-1.1.21.tar.gz", hash = "sha256:c7b03963659ab612c4e2e263c7f525f1502c16534bfccf1dcaa55060e8eda0e6"},
 ]
 
 [package.dependencies]
@@ -1408,4 +1408,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "27deb70ad53a649b4d0258ce6298658d6a239dce8955be8edb254ae76f7aad44"
+content-hash = "31e640a9b01d77d3497d6f7d152c4082b91b16ae5b747896e89b6f29c3e18267"
