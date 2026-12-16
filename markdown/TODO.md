@@ -1,9 +1,8 @@
 # TODO
 
  - use new ConfigurationEntry instance_subtitle to be disapleyd in footer. description is too big
- - use UserConfigService to obtain default user
- - use UserConfig to manage display style
  - use ConfigurationEntry days_to_disable_source
+ - use new Entry Rulese from linkarchivetools
 - [ ] **Data Export (Additional Formats & Remote)**: Implement OPML export for sources, plain link lists / Markdown / RSS / HTML / ZIP / SQLite formats, and remote/git export targets.
 - [ ] **Entry List Batch UI Operations**: Add multi-select checkboxes and batch actions toolbar (bulk delete, batch tagging) to the entry list interface.
 - [ ] **Worker Handling on Database Replacement**: Define and implement restart/reconnect mechanism for background worker threads or processes when the active database file is replaced.
@@ -43,3 +42,5 @@
 - [x] **System Operations Table (Worker Heartbeat)**: Implemented `SystemOperationRepository` and `systemoperation` table to track background worker heartbeats, liveness, and thread status via `/api/status/worker`.
 - [x] **Page Properties / Dynamic URL Inspection**: Implemented dedicated `UrlPreview` (`/preview`) view and `PreviewService` inspecting live HTTP status codes, metadata, OpenGraph tags, player embeds, and feed entries.
 - [x] **Source List Sorting by Errors**: Implemented "by Errors" sort option in source list search widget and `SourceSearchQueryBuilder` ordering by `consecutive_errors DESC nullslast`.
+- [x] use UserConfigService to obtain default user
+- [x] use UserConfig to manage display style
