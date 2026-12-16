@@ -474,13 +474,13 @@ i18n = ["Babel (>=2.7)"]
 
 [[package]]
 name = "linkarchivetools"
-version = "1.1.21"
+version = "1.1.24"
 description = "Link Archive Tools"
 optional = false
 python-versions = "<4.0,>=3.10"
 files = [
-    {file = "linkarchivetools-1.1.21-py3-none-any.whl", hash = "sha256:bec922dfdb7766fc23b52939e95b2ee75f9df7b751a41d655f57b7a82d30d36b"},
-    {file = "linkarchivetools-1.1.21.tar.gz", hash = "sha256:c7b03963659ab612c4e2e263c7f525f1502c16534bfccf1dcaa55060e8eda0e6"},
+    {file = "linkarchivetools-1.1.24-py3-none-any.whl", hash = "sha256:3d84b47e946b88127aeff2c9a500c439a1757edd7d0f497731046975c91f0837"},
+    {file = "linkarchivetools-1.1.24.tar.gz", hash = "sha256:a6b9ef573c89157e5fac05fabc0315da88f7de62689be0561992b862d45e60e3"},
 ]
 
 [package.dependencies]
@@ -1350,17 +1350,17 @@ files = [
 
 [[package]]
 name = "urllib3"
-version = "2.8.0"
+version = "2.8.1"
 description = "HTTP library with thread-safe connection pooling, file post, and more."
 optional = false
 python-versions = ">=3.10"
 files = [
-    {file = "urllib3-2.8.0-py3-none-any.whl", hash = "sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"},
-    {file = "urllib3-2.8.0.tar.gz", hash = "sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63"},
+    {file = "urllib3-2.8.1-py3-none-any.whl", hash = "sha256:12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"},
+    {file = "urllib3-2.8.1.tar.gz", hash = "sha256:e7d3300530d62cdca7358781619e2d9ec169098e948ec0a2c5bef45b652f6b95"},
 ]
 
 [package.extras]
-brotli = ["brotli (>=1.2.0)", "brotlicffi (>=1.2.0.0)"]
+brotli = ["brotli (>=1.2.0)", "brotlicffi (>=1.2.1.0)"]
 h2 = ["h2 (>=4,<5)"]
 socks = ["pysocks (>=1.5.6,!=1.5.7,<2.0)"]
 zstd = ["backports-zstd (>=1.0.0)"]
@@ -1408,4 +1408,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "31e640a9b01d77d3497d6f7d152c4082b91b16ae5b747896e89b6f29c3e18267"
+content-hash = "e6e47d1ba233f792641c346a7680e53f597dcb8d8869c3788b3cd55c5053d720"

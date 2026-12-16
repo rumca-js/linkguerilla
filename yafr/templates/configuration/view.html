@@ -73,14 +73,14 @@
           <div class="row g-3">
             {% for preset in presets %}
               <div class="col-12 col-md-4">
-                <div class="card h-100 border {% if config.display_type == preset.id or (preset.id == 'news' and config.display_type == 'content-centric') %}border-primary bg-primary-subtle bg-opacity-10{% endif %} preset-card shadow-sm p-3 d-flex flex-column justify-content-between">
+                <div class="card h-100 border {% if user_config.display_type == preset.id or (preset.id == 'news' and user_config.display_type == 'content-centric') %}border-primary bg-primary-subtle bg-opacity-10{% endif %} preset-card shadow-sm p-3 d-flex flex-column justify-content-between">
                   <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
                       <span class="fw-bold d-flex align-items-center gap-2">
                         <i class="bi {{ preset.icon }} text-primary fs-5"></i>
                         {{ preset.name }}
                       </span>
-                      {% if config.display_type == preset.id or (preset.id == 'news' and config.display_type == 'content-centric') %}
+                      {% if user_config.display_type == preset.id or (preset.id == 'news' and user_config.display_type == 'content-centric') %}
                         <span class="badge bg-primary rounded-pill">Active</span>
                       {% endif %}
                     </div>
@@ -149,7 +149,7 @@
                     {% for style in display_styles %}
                       <div class="col-12 col-sm-6">
                         <div class="form-check card p-3 border shadow-sm h-100 d-flex flex-row align-items-center gap-3">
-                          <input class="form-check-input ms-0 mt-0" type="radio" name="display_style" id="style_{{ style.id }}" value="{{ style.id }}" {% if config.display_style == style.id %}checked{% endif %}>
+                          <input class="form-check-input ms-0 mt-0" type="radio" name="display_style" id="style_{{ style.id }}" value="{{ style.id }}" {% if user_config.display_style == style.id %}checked{% endif %}>
                           <label class="form-check-label fw-semibold cursor-pointer mb-0 d-flex align-items-center gap-2" for="style_{{ style.id }}">
                             <i class="bi {{ style.icon }} fs-5 text-primary"></i>
                             {{ style.name }}
@@ -170,7 +170,7 @@
                     {% for dt in display_types %}
                       <div class="col-12 col-md-6 col-lg-4">
                         <div class="form-check card p-3 border shadow-sm h-100 d-flex flex-row align-items-start gap-2">
-                          <input class="form-check-input ms-0 mt-1" type="radio" name="display_type" id="dt_{{ dt.id }}" value="{{ dt.id }}" {% if config.display_type == dt.id %}checked{% endif %}>
+                          <input class="form-check-input ms-0 mt-1" type="radio" name="display_type" id="dt_{{ dt.id }}" value="{{ dt.id }}" {% if user_config.display_type == dt.id %}checked{% endif %}>
                           <label class="form-check-label cursor-pointer mb-0" for="dt_{{ dt.id }}">
                             <div class="fw-semibold d-flex align-items-center gap-2">
                               <i class="bi {{ dt.icon }} text-primary"></i>
@@ -197,12 +197,12 @@
                       <div class="card bg-body-tertiary border p-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                           <label for="entries_visit_alpha" class="form-label fw-semibold mb-0">Visited Entries Alpha</label>
-                          <span class="badge bg-primary rounded-pill font-monospace" id="visit_alpha_badge">{{ "{:.2f}".format(config.entries_visit_alpha if config.entries_visit_alpha is not none else 0.60) }}</span>
+                          <span class="badge bg-primary rounded-pill font-monospace" id="visit_alpha_badge">{{ "{:.2f}".format(user_config.entries_visit_alpha if user_config.entries_visit_alpha is not none else 0.60) }}</span>
                         </div>
-                        <input type="range" class="form-range" min="0.10" max="1.00" step="0.05" id="entries_visit_alpha" name="entries_visit_alpha" value="{{ config.entries_visit_alpha if config.entries_visit_alpha is not none else 0.60 }}">
+                        <input type="range" class="form-range" min="0.10" max="1.00" step="0.05" id="entries_visit_alpha" name="entries_visit_alpha" value="{{ user_config.entries_visit_alpha if user_config.entries_visit_alpha is not none else 0.60 }}">
                         <div class="d-flex justify-content-between small text-muted">
                           <span>0.10 (faint)</span>
-                          <span id="visit-preview-text" style="opacity: {{ config.entries_visit_alpha if config.entries_visit_alpha is not none else 0.60 }};">Preview: Sample Visited Entry</span>
+                          <span id="visit-preview-text" style="opacity: {{ user_config.entries_visit_alpha if user_config.entries_visit_alpha is not none else 0.60 }};">Preview: Sample Visited Entry</span>
                           <span>1.00 (opaque)</span>
                         </div>
                       </div>
@@ -213,12 +213,12 @@
                       <div class="card bg-body-tertiary border p-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                           <label for="entries_dead_alpha" class="form-label fw-semibold mb-0">Dead Entries Alpha</label>
-                          <span class="badge bg-danger rounded-pill font-monospace" id="dead_alpha_badge">{{ "{:.2f}".format(config.entries_dead_alpha if config.entries_dead_alpha is not none else 0.40) }}</span>
+                          <span class="badge bg-danger rounded-pill font-monospace" id="dead_alpha_badge">{{ "{:.2f}".format(user_config.entries_dead_alpha if user_config.entries_dead_alpha is not none else 0.40) }}</span>
                         </div>
-                        <input type="range" class="form-range" min="0.10" max="1.00" step="0.05" id="entries_dead_alpha" name="entries_dead_alpha" value="{{ config.entries_dead_alpha if config.entries_dead_alpha is not none else 0.40 }}">
+                        <input type="range" class="form-range" min="0.10" max="1.00" step="0.05" id="entries_dead_alpha" name="entries_dead_alpha" value="{{ user_config.entries_dead_alpha if user_config.entries_dead_alpha is not none else 0.40 }}">
                         <div class="d-flex justify-content-between small text-muted">
                           <span>0.10 (faint)</span>
-                          <span id="dead-preview-text" style="opacity: {{ config.entries_dead_alpha if config.entries_dead_alpha is not none else 0.40 }};">Preview: Sample Dead Entry</span>
+                          <span id="dead-preview-text" style="opacity: {{ user_config.entries_dead_alpha if user_config.entries_dead_alpha is not none else 0.40 }};">Preview: Sample Dead Entry</span>
                           <span>1.00 (opaque)</span>
                         </div>
                       </div>
@@ -234,7 +234,7 @@
                   <div class="row g-3">
                     <div class="col-12 col-md-6">
                       <div class="form-check form-switch card p-3 border shadow-sm">
-                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="show_icons" name="show_icons" {% if config.show_icons %}checked{% endif %}>
+                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="show_icons" name="show_icons" {% if user_config.show_icons %}checked{% endif %}>
                         <label class="form-check-label fw-semibold" for="show_icons">
                           Show Icons & Thumbnails
                           <div class="text-muted small fw-normal">Display favicon and preview thumbnails on entry items</div>
@@ -244,7 +244,7 @@
 
                     <div class="col-12 col-md-6">
                       <div class="form-check form-switch card p-3 border shadow-sm">
-                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="thumbnails_as_icons" name="thumbnails_as_icons" {% if config.thumbnails_as_icons %}checked{% endif %}>
+                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="thumbnails_as_icons" name="thumbnails_as_icons" {% if user_config.thumbnails_as_icons %}checked{% endif %}>
                         <label class="form-check-label fw-semibold" for="thumbnails_as_icons">
                           Thumbnails As Icons Fallback
                           <div class="text-muted small fw-normal">Fall back to source favicon when entry thumbnail is missing</div>
@@ -254,7 +254,7 @@
 
                     <div class="col-12 col-md-6">
                       <div class="form-check form-switch card p-3 border shadow-sm">
-                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="small_icons" name="small_icons" {% if config.small_icons %}checked{% endif %}>
+                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="small_icons" name="small_icons" {% if user_config.small_icons %}checked{% endif %}>
                         <label class="form-check-label fw-semibold" for="small_icons">
                           Small Icons
                           <div class="text-muted small fw-normal">Render compact, reduced-dimension thumbnails</div>
@@ -274,7 +274,7 @@
 
                     <div class="col-12 col-md-6">
                       <div class="form-check form-switch card p-3 border shadow-sm">
-                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="highlight_bookmarks" name="highlight_bookmarks" {% if config.highlight_bookmarks %}checked{% endif %}>
+                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="highlight_bookmarks" name="highlight_bookmarks" {% if user_config.highlight_bookmarks %}checked{% endif %}>
                         <label class="form-check-label fw-semibold" for="highlight_bookmarks">
                           Highlight Bookmarks
                           <div class="text-muted small fw-normal">Prevent alpha dimming on bookmarked or voted entries</div>
@@ -284,7 +284,7 @@
 
                     <div class="col-12 col-md-6">
                       <div class="form-check form-switch card p-3 border shadow-sm">
-                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="click_behavior_modal_window" name="click_behavior_modal_window" {% if config.click_behavior_modal_window %}checked{% endif %}>
+                        <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="click_behavior_modal_window" name="click_behavior_modal_window" {% if user_config.click_behavior_modal_window %}checked{% endif %}>
                         <label class="form-check-label fw-semibold" for="click_behavior_modal_window">
                           Modal Window Media Preview
                           <div class="text-muted small fw-normal">Open YouTube videos and URL previews in modal popup</div>
@@ -308,13 +308,13 @@
                 <div class="row g-3">
                   <div class="col-12 col-md-6">
                     <label for="links_per_page" class="form-label fw-semibold">Links Per Page</label>
-                    <input type="number" class="form-control shadow-sm" id="links_per_page" name="links_per_page" min="5" max="500" value="{{ config.links_per_page or 25 }}" required>
+                    <input type="number" class="form-control shadow-sm" id="links_per_page" name="links_per_page" min="5" max="500" value="{{ user_config.links_per_page or 25 }}" required>
                     <div class="form-text">Number of entries rendered per search page (default: 25).</div>
                   </div>
 
                   <div class="col-12 col-md-6">
                     <label for="sources_per_page" class="form-label fw-semibold">Sources Per Page</label>
-                    <input type="number" class="form-control shadow-sm" id="sources_per_page" name="sources_per_page" min="5" max="500" value="{{ config.sources_per_page or 25 }}" required>
+                    <input type="number" class="form-control shadow-sm" id="sources_per_page" name="sources_per_page" min="5" max="500" value="{{ user_config.sources_per_page or 25 }}" required>
                     <div class="form-text">Number of RSS/Email sources shown per page (default: 25).</div>
                   </div>
 

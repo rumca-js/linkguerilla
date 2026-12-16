@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block content %}
-{% set show_icons = (config.show_icons if (config is defined and config and config.show_icons is not none) else (show_icons if show_icons is defined else true)) %}
+{% set show_icons = (user_config.show_icons if (user_config is defined and user_config and user_config.show_icons is not none) else (show_icons if show_icons is defined else true)) %}
 <div class="container-fluid px-4">
 
   <!-- Search Widget Component -->

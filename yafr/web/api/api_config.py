@@ -30,91 +30,6 @@ def get_config():
         return api_response(success=False, error=str(err), status_code=500)
 
 
-@api_config_bp.route("/style", methods=["POST"])
-def update_style():
-    """
-    Quickly switches display style theme ('style-light' or 'style-dark').
-    """
-    try:
-        payload = request.get_json(silent=True) or request.form.to_dict()
-        display_style = payload.get("display_style", "").strip()
-
-        if not display_style:
-            return api_response(
-                success=False,
-                error="Field 'display_style' is required.",
-                status_code=400,
-            )
-
-        session = get_session()
-        config = ConfigService.set_display_style(display_style, session=session)
-        return jsonify({"success": True, "display_style": config.display_style})
-    except ValueError as val_err:
-        return api_response(success=False, error=str(val_err), status_code=400)
-    except Exception as err:
-        logger.error("Failed to update display style: %s", err)
-        return api_response(success=False, error=str(err), status_code=500)
-
-
-@api_config_bp.route("/display-type", methods=["POST"])
-def update_display_type():
-    """
-    Switches entry layout card type ('gallery', 'standard', 'search-engine', etc.).
-    """
-    try:
-        payload = request.get_json(silent=True) or request.form.to_dict()
-        display_type = payload.get("display_type", "").strip()
-
-        if not display_type:
-            return api_response(
-                success=False,
-                error="Field 'display_type' is required.",
-                status_code=400,
-            )
-
-        session = get_session()
-        config = ConfigService.set_display_type(display_type, session=session)
-        return jsonify({"success": True, "display_type": config.display_type})
-    except ValueError as val_err:
-        return api_response(success=False, error=str(val_err), status_code=400)
-    except Exception as err:
-        logger.error("Failed to update display type: %s", err)
-        return api_response(success=False, error=str(err), status_code=500)
-
-
-@api_config_bp.route("/preset", methods=["POST"])
-def apply_preset():
-    """
-    Applies a predefined UI display preset ('search-engine', 'gallery', or 'news').
-    """
-    try:
-        payload = request.get_json(silent=True) or request.form.to_dict()
-        preset_name = payload.get("preset", "").strip()
-
-        if not preset_name:
-            return api_response(
-                success=False,
-                error="Field 'preset' is required.",
-                status_code=400,
-            )
-
-        session = get_session()
-        config = ConfigService.apply_preset(preset_name, session=session)
-        return jsonify(
-            {
-                "success": True,
-                "preset": preset_name,
-                "display_type": config.display_type,
-                "message": f"Applied '{preset_name}' preset successfully.",
-            }
-        )
-    except ValueError as val_err:
-        return api_response(success=False, error=str(val_err), status_code=400)
-    except Exception as err:
-        logger.error("Failed to apply preset: %s", err)
-        return api_response(success=False, error=str(err), status_code=500)
-
-
 @api_config_bp.route("/update", methods=["POST"])
 def update_config():
     """
@@ -130,13 +45,11 @@ def update_config():
             )
 
         session = get_session()
-        config = ConfigService.update_config(payload, session=session)
+        ConfigService.update_config(payload, session=session)
         return jsonify(
             {
                 "success": True,
                 "message": "Configuration updated successfully.",
-                "display_style": config.display_style,
-                "display_type": config.display_type,
             }
         )
     except Exception as err:

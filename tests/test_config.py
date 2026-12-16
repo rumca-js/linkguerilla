@@ -181,6 +181,82 @@ class TestConfigurationWebAndApi(unittest.TestCase):
         self.assertTrue(config.allow_remove_votes_entries)
         self.assertEqual(config.remove_entry_vote_threshold, 10)
 
+    def test_configuration_view_uses_user_config_for_display_fields(self):
+        """GET /configuration renders moved display options from UserConfig instead of ConfigurationEntry."""
+        from linkarchivetools.model.userconfig import UserConfigService
+
+        config = self.config_repo.get_config()
+        config.display_style = "style-dark"
+        config.display_type = "gallery"
+        config.links_per_page = 99
+        config.sources_per_page = 88
+        config.entries_visit_alpha = 0.25
+        config.entries_dead_alpha = 0.35
+        config.show_icons = False
+
+        user_config = UserConfigService(self.session).get_default_config()
+        user_config.display_style = "style-light"
+        user_config.display_type = "compact"
+        user_config.links_per_page = 42
+        user_config.sources_per_page = 17
+        user_config.entries_visit_alpha = 0.85
+        user_config.entries_dead_alpha = 0.55
+        user_config.show_icons = True
+        user_config.small_icons = True
+        user_config.thumbnails_as_icons = True
+        user_config.highlight_bookmarks = True
+        user_config.click_behavior_modal_window = True
+        self.session.commit()
+
+        res = self.client.get("/configuration")
+        self.assertEqual(res.status_code, 200)
+        html = res.get_data(as_text=True)
+
+        self.assertIn('id="style_style-light" value="style-light" checked', html)
+        self.assertNotIn('id="style_style-dark" value="style-dark" checked', html)
+        self.assertIn('id="dt_compact" value="compact" checked', html)
+        self.assertNotIn('id="dt_gallery" value="gallery" checked', html)
+        self.assertIn('id="links_per_page" name="links_per_page" min="5" max="500" value="42"', html)
+        self.assertIn('id="sources_per_page" name="sources_per_page" min="5" max="500" value="17"', html)
+        self.assertIn('id="entries_visit_alpha" name="entries_visit_alpha" value="0.85"', html)
+        self.assertIn('id="entries_dead_alpha" name="entries_dead_alpha" value="0.55"', html)
+        self.assertIn('id="show_icons" name="show_icons" checked', html)
+        self.assertIn('id="small_icons" name="small_icons" checked', html)
+        self.assertIn('id="thumbnails_as_icons" name="thumbnails_as_icons" checked', html)
+        self.assertIn('id="highlight_bookmarks" name="highlight_bookmarks" checked', html)
+        self.assertIn('id="click_behavior_modal_window" name="click_behavior_modal_window" checked', html)
+
+    def test_post_configuration_updates_user_config_fields(self):
+        """POST /configuration persists moved display fields to UserConfig."""
+        from linkarchivetools.model.userconfig import UserConfigService
+
+        res = self.client.post(
+            "/configuration",
+            data={
+                "display_style": "style-light",
+                "display_type": "search-engine",
+                "links_per_page": "50",
+                "sources_per_page": "30",
+                "entries_visit_alpha": "0.75",
+                "entries_dead_alpha": "0.45",
+                "small_icons": "on",
+                "highlight_bookmarks": "on",
+            },
+            follow_redirects=True,
+        )
+        self.assertEqual(res.status_code, 200)
+
+        user_config = UserConfigService(self.session).get_default_config()
+        self.assertEqual(user_config.display_style, "style-light")
+        self.assertEqual(user_config.display_type, "search-engine")
+        self.assertEqual(user_config.links_per_page, 50)
+        self.assertEqual(user_config.sources_per_page, 30)
+        self.assertAlmostEqual(user_config.entries_visit_alpha, 0.75)
+        self.assertAlmostEqual(user_config.entries_dead_alpha, 0.45)
+        self.assertFalse(user_config.show_icons)
+        self.assertTrue(user_config.small_icons)
+        self.assertTrue(user_config.highlight_bookmarks)
+
     def test_api_get_features(self):
         """GET /api/config/features returns full dictionary of feature flags."""
         res = self.client.get("/api/config/features")
@@ -248,18 +324,66 @@ class TestConfigurationWebAndApi(unittest.TestCase):
         self.assertTrue(res3.get_json()["enabled"])
 
     def test_api_update_display_type_compact_and_links_only(self):
-        """POST /api/config/display-type accepts compact and links-only."""
+        """POST /api/user-config/display-type accepts compact and links-only."""
         res_compact = self.client.post(
-            "/api/config/display-type", json={"display_type": "compact"}
+            "/api/user-config/display-type", json={"display_type": "compact"}
         )
         self.assertEqual(res_compact.status_code, 200)
         self.assertEqual(res_compact.get_json()["display_type"], "compact")
 
         res_links = self.client.post(
-            "/api/config/display-type", json={"display_type": "links-only"}
+            "/api/user-config/display-type", json={"display_type": "links-only"}
         )
         self.assertEqual(res_links.status_code, 200)
         self.assertEqual(res_links.get_json()["display_type"], "links-only")
+
+    def test_api_config_display_endpoints_removed(self):
+        """Removed display endpoints on /api/config return 404."""
+        self.assertEqual(
+            self.client.post("/api/config/style", json={"display_style": "style-light"}).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post("/api/config/display-type", json={"display_type": "compact"}).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post("/api/config/preset", json={"preset": "gallery"}).status_code,
+            404,
+        )
+
+    def test_api_user_config_crud_preset_and_reset(self):
+        """GET/POST /api/user-config endpoints manage UserConfig."""
+        res_get = self.client.get("/api/user-config")
+        self.assertEqual(res_get.status_code, 200)
+        data = res_get.get_json()
+        self.assertTrue(data["success"])
+        self.assertEqual(data["user_config"]["display_style"], "style-dark")
+
+        res_style = self.client.post(
+            "/api/user-config/style", json={"display_style": "style-light"}
+        )
+        self.assertEqual(res_style.status_code, 200)
+        self.assertEqual(res_style.get_json()["display_style"], "style-light")
+
+        res_preset = self.client.post(
+            "/api/user-config/preset", json={"preset": "search-engine"}
+        )
+        self.assertEqual(res_preset.status_code, 200)
+        self.assertEqual(res_preset.get_json()["display_type"], "search-engine")
+
+        res_update = self.client.post(
+            "/api/user-config/update", json={"links_per_page": 60}
+        )
+        self.assertEqual(res_update.status_code, 200)
+
+        res_reset = self.client.post("/api/user-config/reset", json={})
+        self.assertEqual(res_reset.status_code, 200)
+
+        res_after = self.client.get("/api/user-config").get_json()
+        self.assertEqual(res_after["user_config"]["display_style"], "style-dark")
+        self.assertEqual(res_after["user_config"]["display_type"], "gallery")
+        self.assertEqual(res_after["user_config"]["links_per_page"], 25)
 
 
 class TestInstanceConfigAndConsoleTitles(unittest.TestCase):
@@ -408,6 +532,88 @@ class TestInstanceConfigAndConsoleTitles(unittest.TestCase):
         self.assertIs(
             shared.CONFIGURATION_NEWS, ConfigurationEntryService.CONFIGURATION_NEWS
         )
+
+
+class TestUserConfigServiceAndStartup(unittest.TestCase):
+    """
+    Test suite for UserConfigRepository, YAFR UserConfigService, and startup initialization.
+    """
+
+    def setUp(self):
+        self.app = create_app(
+            {
+                "TESTING": True,
+                "DATABASE_PATH": ":memory:",
+                "SECRET_KEY": "test-key-user-config",
+            }
+        )
+        self.session = get_session()
+
+    def tearDown(self):
+        close_session()
+
+    def test_startup_initializes_default_user_and_yafr_defaults(self):
+        """create_app() ensures default User and UserConfig exist with YAFR defaults."""
+        from linkarchivetools.model.userconfig import UserConfigService as LinkUserConfigService
+
+        user_config = LinkUserConfigService(self.session).get_default_config()
+        self.assertIsNotNone(user_config)
+        self.assertEqual(user_config.display_style, "style-dark")
+        self.assertEqual(user_config.display_type, "gallery")
+        self.assertEqual(user_config.links_per_page, 25)
+        self.assertEqual(user_config.sources_per_page, 25)
+        self.assertAlmostEqual(user_config.entries_visit_alpha, 0.6)
+        self.assertAlmostEqual(user_config.entries_dead_alpha, 0.4)
+        self.assertTrue(user_config.show_icons)
+
+    def test_user_config_service_presets_and_reset(self):
+        """UserConfigService applies presets and resets to YAFR defaults."""
+        from yafr.services import UserConfigService
+
+        uc = UserConfigService.apply_preset("search-engine", session=self.session)
+        self.assertEqual(uc.display_type, "search-engine")
+        self.assertFalse(uc.show_icons)
+        self.assertTrue(uc.small_icons)
+
+        uc = UserConfigService.update_config(
+            {"display_style": "style-light", "links_per_page": "75"},
+            session=self.session,
+        )
+        self.assertEqual(uc.display_style, "style-light")
+        self.assertEqual(uc.links_per_page, 75)
+
+        uc = UserConfigService.reset_defaults(session=self.session)
+        self.assertEqual(uc.display_style, "style-dark")
+        self.assertEqual(uc.display_type, "gallery")
+        self.assertEqual(uc.links_per_page, 25)
+        self.assertTrue(uc.show_icons)
+
+    def test_base_entries_and_sources_read_from_user_config(self):
+        """base.html, /entries, and /sources render theme, alphas, and layout from UserConfig."""
+        from yafr.services import UserConfigService
+
+        UserConfigService.update_config(
+            {
+                "display_style": "style-light",
+                "display_type": "compact",
+                "entries_visit_alpha": 0.77,
+                "entries_dead_alpha": 0.33,
+            },
+            session=self.session,
+        )
+        client = self.app.test_client()
+
+        res_entries = client.get("/entries")
+        self.assertEqual(res_entries.status_code, 200)
+        html_entries = res_entries.get_data(as_text=True)
+        self.assertIn('data-bs-theme="light"', html_entries)
+        self.assertIn("--yafr-visit-alpha: 0.77;", html_entries)
+        self.assertIn("--yafr-dead-alpha: 0.33;", html_entries)
+
+        res_sources = client.get("/sources")
+        self.assertEqual(res_sources.status_code, 200)
+        html_sources = res_sources.get_data(as_text=True)
+        self.assertIn('data-bs-theme="light"', html_sources)
 
 
 if __name__ == "__main__":

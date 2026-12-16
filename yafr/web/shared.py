@@ -7,7 +7,7 @@ from typing import Any, Dict, Optional
 from flask import jsonify, Response
 from linkarchivetools.model.configurationentry import ConfigurationEntryService
 from yafr.config import Config
-from yafr.db import ConfigRepository, JobRepository, SourceRepository
+from yafr.db import ConfigRepository, JobRepository, SourceRepository, UserConfigRepository
 from yafr.db.source_repository import DEFAULT_SOURCE_REFRESH_SECONDS
 
 logger = logging.getLogger(__name__)
@@ -127,11 +127,15 @@ def get_shared_context() -> Dict[str, Any]:
     instance_title = Config.INSTANCE_TITLE
     instance_description = Config.INSTANCE_DESCRIPTION
     enable_background_jobs = True
+    config = None
+    user_config = None
 
     try:
         config_repo = ConfigRepository()
-        active_theme = config_repo.get_display_style()
-        display_type = config_repo.get_display_type()
+        user_config_repo = UserConfigRepository()
+        active_theme = user_config_repo.get_display_style()
+        display_type = user_config_repo.get_display_type()
+        user_config = user_config_repo.get_config()
         config = config_repo.get_config()
         enable_background_jobs = bool(config.enable_background_jobs)
         instance_title = (
@@ -156,7 +160,9 @@ def get_shared_context() -> Dict[str, Any]:
         logger.debug("Could not read shared context from DB (using defaults): %s", err)
 
     show_icons = (
-        bool(config.show_icons) if config and config.show_icons is not None else True
+        bool(user_config.show_icons)
+        if user_config and user_config.show_icons is not None
+        else True
     )
 
     return {
@@ -168,6 +174,7 @@ def get_shared_context() -> Dict[str, Any]:
         "display_type": display_type,
         "enable_background_jobs": enable_background_jobs,
         "config": config,
+        "user_config": user_config,
         "show_icons": show_icons,
         "badges": {
             "sources_outdated": sources_outdated,

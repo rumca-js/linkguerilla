@@ -835,30 +835,6 @@ Following the project requirement to **"prefer having small server functions tha
 
 ### 2.6 Configuration API (`/api/config`)
 
-#### `POST /api/config/style`
-- **Purpose**: Quickly switches display style theme (`style-light` / `style-dark`).
-- **Request Body**:
-  ```json
-  { "display_style": "style-dark" }
-  ```
-- **Response**:
-  ```json
-  { "success": true, "display_style": "style-dark" }
-  ```
-- **Offline Capable**: Yes.
-
-#### `POST /api/config/display-type`
-- **Purpose**: Switches entry layout type (`standard`, `gallery`, `search-engine`, `content-centric`, `compact`, `links-only`).
-- **Request Body**:
-  ```json
-  { "display_type": "gallery" }
-  ```
-- **Response**:
-  ```json
-  { "success": true, "display_type": "gallery" }
-  ```
-- **Offline Capable**: Yes.
-
 #### `GET /api/config/features` (or `/api/config/enable`)
 - **Purpose**: Retrieves all `enable_*` feature flags (`enable_background_jobs`, `enable_social_data`, `enable_crawling`, etc.) and their current boolean states.
 - **Response**:
@@ -914,6 +890,58 @@ Following the project requirement to **"prefer having small server functions tha
 
 #### `POST /api/config/enable-crawling`
 - **Purpose**: Convenience endpoint to set or toggle `enable_crawling`.
+- **Offline Capable**: Yes.
+
+---
+
+### 2.6.1 User Configuration API (`/api/user-config`)
+
+#### `GET /api/user-config`
+- **Purpose**: Retrieves the default user's `UserConfig` display and pagination settings as JSON.
+- **Response**:
+  ```json
+  { "success": true, "user_config": { "display_style": "style-dark", "display_type": "gallery", "links_per_page": 25 } }
+  ```
+- **Offline Capable**: Yes.
+
+#### `POST /api/user-config/style`
+- **Purpose**: Quickly switches display style theme (`style-light` / `style-dark`).
+- **Request Body**:
+  ```json
+  { "display_style": "style-dark" }
+  ```
+- **Response**:
+  ```json
+  { "success": true, "display_style": "style-dark" }
+  ```
+- **Offline Capable**: Yes.
+
+#### `POST /api/user-config/display-type`
+- **Purpose**: Switches entry layout type (`standard`, `gallery`, `search-engine`, `content-centric`, `compact`, `links-only`).
+- **Request Body**:
+  ```json
+  { "display_type": "gallery" }
+  ```
+- **Response**:
+  ```json
+  { "success": true, "display_type": "gallery" }
+  ```
+- **Offline Capable**: Yes.
+
+#### `POST /api/user-config/preset`
+- **Purpose**: Applies a predefined UI preset (`gallery`, `search-engine`, `news`).
+- **Request Body**:
+  ```json
+  { "preset": "gallery" }
+  ```
+- **Offline Capable**: Yes.
+
+#### `POST /api/user-config/update`
+- **Purpose**: Updates arbitrary `UserConfig` fields via JSON or form payload.
+- **Offline Capable**: Yes.
+
+#### `POST /api/user-config/reset`
+- **Purpose**: Resets all `UserConfig` display and pagination options to YAFR defaults.
 - **Offline Capable**: Yes.
 
 ---

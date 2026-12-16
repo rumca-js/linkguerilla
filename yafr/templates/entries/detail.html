@@ -73,7 +73,7 @@
         {{ embed_iframe | safe }}
       </div>
     </div>
-  {% elif entry.thumbnail and (config.show_icons if config and config.show_icons is not none else true) %}
+  {% elif entry.thumbnail and (user_config.show_icons if user_config and user_config.show_icons is not none else true) %}
     <div class="card mb-4 shadow-sm border p-3 text-center bg-body-tertiary">
       <a 
         href="{{ entry.link }}" 

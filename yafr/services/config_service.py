@@ -52,53 +52,6 @@ class ConfigService:
         return repo.update_config(**data)
 
     @staticmethod
-    def set_display_style(
-        style: str, session: Optional[Session] = None
-    ) -> ConfigurationEntry:
-        """
-        Sets the active display style theme ('style-dark' or 'style-light').
-        """
-        valid_styles = (
-            ConfigurationEntryService.DISPLAY_STYLE_DARK,
-            ConfigurationEntryService.DISPLAY_STYLE_LIGHT,
-        )
-        if style not in valid_styles:
-            raise ValueError(f"Invalid display style: '{style}'")
-        repo = ConfigRepository(session=session)
-        return repo.update_config(display_style=style)
-
-    @staticmethod
-    def set_display_type(
-        display_type: str, session: Optional[Session] = None
-    ) -> ConfigurationEntry:
-        """
-        Sets the active card layout type (gallery, standard, search-engine, etc.).
-        """
-        valid_types = (
-            ConfigurationEntryService.DISPLAY_TYPE_GALLERY,
-            ConfigurationEntryService.DISPLAY_TYPE_STANDARD,
-            ConfigurationEntryService.DISPLAY_TYPE_SEARCH_ENGINE,
-            ConfigurationEntryService.DISPLAY_TYPE_CONTENT_CENTRIC,
-            ConfigurationEntryService.DISPLAY_TYPE_LINKS_ONLY,
-            ConfigurationEntryService.DISPLAY_TYPE_ACCORDION,
-            ConfigurationEntryService.DISPLAY_TYPE_COMPACT,
-        )
-        if display_type not in valid_types:
-            raise ValueError(f"Invalid display type: '{display_type}'")
-        repo = ConfigRepository(session=session)
-        return repo.update_config(display_type=display_type)
-
-    @staticmethod
-    def apply_preset(
-        preset_name: str, session: Optional[Session] = None
-    ) -> ConfigurationEntry:
-        """
-        Applies a predefined UI preset (Search Engine, Gallery, News).
-        """
-        repo = ConfigRepository(session=session)
-        return repo.apply_preset(preset_name)
-
-    @staticmethod
     def reset_defaults(session: Optional[Session] = None) -> ConfigurationEntry:
         """
         Resets all configurable options to application defaults.

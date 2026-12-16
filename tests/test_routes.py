@@ -96,9 +96,11 @@ class TestEntryRoutes(unittest.TestCase):
         self.assertNotIn("Browse gateways", searched_html)
 
     def test_search_view_custom_visit_alpha(self):
-        """Custom entries_visit_alpha in config is rendered into page CSS root."""
-        config_repo = ConfigRepository(self.session)
-        config_repo.update_config(entries_visit_alpha=0.25, entries_dead_alpha=0.15)
+        """Custom entries_visit_alpha in UserConfig is rendered into page CSS root."""
+        from yafr.db import UserConfigRepository
+
+        user_config_repo = UserConfigRepository(self.session)
+        user_config_repo.update_config(entries_visit_alpha=0.25, entries_dead_alpha=0.15)
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
@@ -333,9 +335,11 @@ class TestEntryRoutes(unittest.TestCase):
         self.assertIn('data-show-icons="true"', html_table)
 
     def test_show_icons_disabled_via_configurationentry(self):
-        """When configurationentry.show_icons is False, thumbnails and icon table cells are suppressed."""
-        config_repo = ConfigRepository(self.session)
-        config_repo.update_config(show_icons=False)
+        """When userconfig.show_icons is False, thumbnails and icon table cells are suppressed."""
+        from yafr.db import UserConfigRepository
+
+        user_config_repo = UserConfigRepository(self.session)
+        user_config_repo.update_config(show_icons=False)
 
         # 1. Gallery
         res_gallery = self.client.get("/?q=Python&display=gallery")
@@ -361,16 +365,16 @@ class TestEntryRoutes(unittest.TestCase):
         self.assertNotIn('<th style="width: 40px;"></th>', html_table)
 
     def test_list_template_directly_accepts_config_show_icons(self):
-        """Verifies render_template('entries/list.html') accepts config object directly."""
+        """Verifies render_template('entries/list.html') accepts user_config object directly."""
         from flask import render_template
 
-        class MockConfig:
+        class MockUserConfig:
             show_icons = False
 
         with self.app.test_request_context("/?q=test"):
             html = render_template(
                 "entries/list.html",
-                config=MockConfig(),
+                user_config=MockUserConfig(),
                 has_query=True,
                 query="test",
                 display_type="gallery",

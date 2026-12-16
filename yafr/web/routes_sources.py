@@ -10,7 +10,7 @@ import math
 from typing import Any, Optional
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from sqlalchemy import func, select
-from yafr.db import ConfigRepository, SourceRepository, get_session
+from yafr.db import ConfigRepository, SourceRepository, UserConfigRepository, get_session
 from yafr.db.source_repository import (
     DEFAULT_SOURCE_REFRESH_SECONDS,
     _outdated_condition,
@@ -48,8 +48,10 @@ def sources_list():
     source_repo = SourceRepository(session)
 
     config = config_repo.get_config()
-    _, dead_alpha = config_repo.get_alphas()
-    per_page = int(config.sources_per_page or 25)
+    user_config_repo = UserConfigRepository(session)
+    user_config = user_config_repo.get_config()
+    _, dead_alpha = user_config_repo.get_alphas()
+    per_page = int(user_config.sources_per_page or 25)
     default_period = int(
         config.sources_refresh_period or DEFAULT_SOURCE_REFRESH_SECONDS
     )

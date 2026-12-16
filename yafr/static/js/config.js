@@ -40,7 +40,7 @@ document.addEventListener("DOMContentLoaded", function () {
       this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>Applying...';
 
       $.ajax({
-        url: "/api/config/preset",
+        url: "/api/user-config/preset",
         method: "POST",
         contentType: "application/json",
         data: JSON.stringify({ preset: preset }),
@@ -70,27 +70,36 @@ document.addEventListener("DOMContentLoaded", function () {
       this.disabled = true;
       this.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>Resetting...';
 
-      $.ajax({
-        url: "/api/config/reset",
-        method: "POST",
-        contentType: "application/json",
-        data: JSON.stringify({}),
-        success: function (data) {
-          if (data.success) {
+      Promise.all([
+        $.ajax({
+          url: "/api/config/reset",
+          method: "POST",
+          contentType: "application/json",
+          data: JSON.stringify({})
+        }),
+        $.ajax({
+          url: "/api/user-config/reset",
+          method: "POST",
+          contentType: "application/json",
+          data: JSON.stringify({})
+        })
+      ])
+        .then(function (results) {
+          const allOk = results.every(function (data) { return data && data.success; });
+          if (allOk) {
             showToast("Defaults restored. Reloading...", "success");
             setTimeout(function () { location.reload(); }, 600);
           } else {
-            showToast(data.error || "Failed to reset.", "danger");
+            showToast("Failed to reset.", "danger");
             confirmResetBtn.disabled = false;
             confirmResetBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Confirm Reset';
           }
-        },
-        error: function () {
+        })
+        .catch(function () {
           showToast("Network error while resetting.", "danger");
           confirmResetBtn.disabled = false;
           confirmResetBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i>Confirm Reset';
-        }
-      });
+        });
     });
   }
 

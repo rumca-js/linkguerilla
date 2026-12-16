@@ -15,6 +15,7 @@ from yafr.web.api.api_rules import api_rules_bp
 from yafr.web.api.api_search_views import api_search_views_bp
 from yafr.web.api.api_sources import api_sources_bp
 from yafr.web.api.api_status import api_status_bp
+from yafr.web.api.api_user_config import api_user_config_bp
 
 __all__ = [
     "api_config_bp",
@@ -30,4 +31,5 @@ __all__ = [
     "api_search_views_bp",
     "api_sources_bp",
     "api_status_bp",
+    "api_user_config_bp",
 ]

@@ -16,6 +16,7 @@ from yafr.services.schema_service import SchemaService
 from yafr.services.search_view_service import SearchViewService
 from yafr.services.source_builder import SourceBuilder
 from yafr.services.source_service import SourceService
+from yafr.services.user_config_service import UserConfigService
 from yafr.services.webtools_service import (
     WebToolkitWrapper,
     WebToolsService,
@@ -38,6 +39,7 @@ __all__ = [
     "SearchViewService",
     "SourceBuilder",
     "SourceService",
+    "UserConfigService",
     "WebToolsService",
     "WebToolsWrapper",
     "WebToolkitWrapper",

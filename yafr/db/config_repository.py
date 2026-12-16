@@ -13,6 +13,7 @@ from linkarchivetools.model.configurationentry import ConfigurationEntryService
 from linkarchivetools.model.definitions import ConfigurationEntry
 from yafr.config import Config
 from yafr.db.base_repository import BaseRepository
+from yafr.db.user_config_repository import coerce_column_value
 
 logger = logging.getLogger(__name__)
 
@@ -93,27 +94,13 @@ class ConfigRepository(BaseRepository[ConfigurationEntry]):
         """
         config = self.get_config()
         columns = ConfigurationEntry.__table__.columns
+
         for key, value in kwargs.items():
             if key in columns:
-                col_type = str(columns[key].type)
-                if "BOOLEAN" in col_type:
-                    if isinstance(value, str):
-                        converted_val = value.lower() in ("true", "1", "yes", "on", "t")
-                    else:
-                        converted_val = bool(value)
-                elif "INTEGER" in col_type:
-                    try:
-                        converted_val = int(value)
-                    except (ValueError, TypeError):
-                        continue
-                elif "FLOAT" in col_type:
-                    try:
-                        converted_val = float(value)
-                    except (ValueError, TypeError):
-                        continue
-                else:
-                    converted_val = str(value) if value is not None else ""
-                setattr(config, key, converted_val)
+                try:
+                    setattr(config, key, coerce_column_value(columns[key], value))
+                except (ValueError, TypeError):
+                    continue
             elif hasattr(config, key):
                 setattr(config, key, value)
             else:
@@ -166,20 +153,9 @@ class ConfigRepository(BaseRepository[ConfigurationEntry]):
         defaults = {
             "instance_title": DEFAULT_TITLE,
             "instance_description": DEFAULT_DESCRIPTION,
-            "display_style": ConfigurationEntryService.DISPLAY_STYLE_DARK,
-            "display_type": ConfigurationEntryService.DISPLAY_TYPE_GALLERY,
-            "show_icons": True,
-            "thumbnails_as_icons": True,
-            "small_icons": False,
             "local_icons": False,
-            "highlight_bookmarks": True,
-            "click_behavior_modal_window": True,
-            "entries_visit_alpha": 0.6,
-            "entries_dead_alpha": 0.4,
             "max_number_of_user_search": 300,
             "max_user_entry_visit_history": 5000,
-            "links_per_page": 25,
-            "sources_per_page": 25,
             "vote_min": -100,
             "vote_max": 100,
             "track_user_searches": True,

@@ -15,6 +15,7 @@ from yafr.db import (
     EntryRepository,
     GatewayRepository,
     HistoryRepository,
+    UserConfigRepository,
     get_session,
 )
 from yafr.search import FilterRegistry, SearchParser, SearchQueryBuilder
@@ -56,6 +57,7 @@ def search_view():
     )
 
     config = config_repo.get_config()
+    user_config = UserConfigRepository(session).get_config()
     gateway_groups = {}
     if not has_query and config.enable_gateways:
         gateway_groups = {
@@ -65,8 +67,8 @@ def search_view():
             .items()
             if gateways
         }
-    display_type = request.args.get("display", config.display_type or "gallery")
-    per_page = int(config.links_per_page or 25)
+    display_type = request.args.get("display", user_config.display_type or "gallery")
+    per_page = int(user_config.links_per_page or 25)
     offset = (page - 1) * per_page
 
     entries = []
@@ -152,10 +154,11 @@ def search_view():
         sources_map=sources_map,
         social_map=social_map,
         config=config,
+        user_config=user_config,
         gateway_groups=gateway_groups,
         show_icons=(
-            bool(config.show_icons)
-            if config and config.show_icons is not None
+            bool(user_config.show_icons)
+            if user_config and user_config.show_icons is not None
             else True
         ),
     )

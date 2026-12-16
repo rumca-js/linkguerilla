@@ -1,4 +1,4 @@
-{% set show_icons = (config.show_icons if (config is defined and config and config.show_icons is not none) else (show_icons if show_icons is defined else true)) %}
+{% set show_icons = (user_config.show_icons if (user_config is defined and user_config and user_config.show_icons is not none) else (show_icons if show_icons is defined else true)) %}
 {% set is_visited = entry.id in visited_ids %}
 {% set is_read_later = entry.id in read_later_ids %}
 {% set is_dead = (entry.manual_status_code == 400 or entry.status_code >= 400) %}

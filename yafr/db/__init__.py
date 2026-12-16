@@ -35,6 +35,7 @@ from yafr.db.session import (
 )
 from yafr.db.source_repository import SourceRepository
 from yafr.db.system_operation_repository import SystemOperationRepository
+from yafr.db.user_config_repository import UserConfigRepository
 
 __all__ = [
     "init_db",
@@ -64,4 +65,5 @@ __all__ = [
     "setup_app_logging",
     "NOTIFICATION",
     "SystemOperationRepository",
+    "UserConfigRepository",
 ]

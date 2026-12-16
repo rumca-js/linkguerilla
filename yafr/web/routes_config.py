@@ -8,7 +8,8 @@ alpha transparencies, quotas, limits, crawler rules, and quick UI presets.
 import logging
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from yafr.db import get_session
-from yafr.services import ConfigService, SearchViewService
+from yafr.db.user_config_repository import USER_CONFIG_FIELDS
+from yafr.services import ConfigService, SearchViewService, UserConfigService
 from yafr.web.shared import (
     CONFIGURATION_GALLERY,
     CONFIGURATION_NEWS,
@@ -65,6 +66,7 @@ def configuration_view():
     """
     session = get_session()
     config = ConfigService.get_config_model(session=session)
+    user_config = UserConfigService.get_config_model(session=session)
     search_views = SearchViewService.list_views(session=session)
 
     presets = [
@@ -91,6 +93,7 @@ def configuration_view():
     return render_template(
         "configuration/view.html",
         config=config,
+        user_config=user_config,
         display_types=DISPLAY_TYPES,
         display_styles=DISPLAY_STYLES,
         presets=presets,
@@ -117,7 +120,16 @@ def update_configuration():
             update_payload[key] = value
 
     try:
-        ConfigService.update_config(update_payload, session=session)
+        user_payload = {
+            k: v for k, v in update_payload.items() if k in USER_CONFIG_FIELDS
+        }
+        config_payload = {
+            k: v for k, v in update_payload.items() if k not in USER_CONFIG_FIELDS
+        }
+        if config_payload:
+            ConfigService.update_config(config_payload, session=session)
+        if user_payload:
+            UserConfigService.update_config(user_payload, session=session)
         flash("Configuration updated successfully.", "success")
     except Exception as err:
         logger.error("Failed to save configuration from form: %s", err)
