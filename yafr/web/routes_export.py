@@ -7,8 +7,8 @@ triggering JOB_DATA_EXPORT tasks, and browsing/downloading exported files.
 
 from flask import Blueprint, render_template
 
+from linkarchivetools.model.dataexport import DataExportService
 from yafr.db import DataExportRepository, get_session
-from yafr.services.export_service import ExportService
 from yafr.services.job_service import JOB_DATA_EXPORT, JobService
 
 export_bp = Blueprint("export_view", __name__)
@@ -17,9 +17,10 @@ export_bp = Blueprint("export_view", __name__)
 @export_bp.route("/export", methods=["GET"])
 def export_view():
     """Renders ExportView for DataExport profile management and file browsing."""
-    export_root = ExportService.get_export_root(create=True)
-    export_entries = ExportService.list_export_entries(export_root=export_root)
     session = get_session()
+    export_service = DataExportService(session=session)
+    export_root = export_service.get_export_root(create=True)
+    export_entries = export_service.list_export_entries(export_root=export_root)
     export_configs = DataExportRepository(session).list_all()
     export_jobs = JobService.list_jobs(
         job_type=JOB_DATA_EXPORT, limit=50, session=session

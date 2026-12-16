@@ -11,12 +11,12 @@ from typing import Any, Dict, Optional
 
 from flask import Blueprint, jsonify, request, send_file
 
-from yafr.db import DataExportRepository, get_session
-from yafr.services.export_service import (
+from linkarchivetools.model.dataexport import (
     SUPPORTED_EXPORT_DATA_MODES,
     SUPPORTED_EXPORT_TYPES,
-    ExportService,
+    DataExportService,
 )
+from yafr.db import DataExportRepository, get_session
 from yafr.services.job_service import JOB_DATA_EXPORT, JobService
 
 logger = logging.getLogger(__name__)
@@ -116,7 +116,7 @@ def _extract_and_validate_fields(
         if not isinstance(raw_local, str):
             raise ValueError("'local_path' must be a string.")
         cleaned_local = raw_local.strip()
-        ExportService.resolve_export_path(cleaned_local)
+        DataExportService(session=get_session()).resolve_export_path(cleaned_local)
         fields["local_path"] = cleaned_local
 
     if "remote_path" in payload:
@@ -279,8 +279,9 @@ def enqueue_export_jobs():
 def list_export_files():
     """Lists generated files and subdirectories inside Config.get_export_dir()."""
     try:
-        root = ExportService.get_export_root(create=True)
-        entries = ExportService.list_export_entries(export_root=root)
+        export_service = DataExportService(session=get_session())
+        root = export_service.get_export_root(create=True)
+        entries = export_service.list_export_entries(export_root=root)
         return (
             jsonify(
                 {
@@ -300,7 +301,9 @@ def list_export_files():
 def download_export_file(filepath: str):
     """Streams a generated export file from Config.get_export_dir()."""
     try:
-        resolved = ExportService.resolve_export_path(filepath, create_root=False)
+        resolved = DataExportService(session=get_session()).resolve_export_path(
+            filepath, create_root=False
+        )
     except ValueError as err:
         return jsonify({"ok": False, "error": str(err)}), 400
 

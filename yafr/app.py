@@ -7,7 +7,7 @@ from flask import Flask, jsonify, render_template, request
 from sqlalchemy.exc import SQLAlchemyError
 from yafr.config import Config
 from yafr.db import close_session, init_db, setup_app_logging
-from yafr.services import UserConfigService
+from yafr.services import ConfigService, UserConfigService
 from yafr.web import register_blueprints
 
 logger = logging.getLogger(__name__)
@@ -37,6 +37,7 @@ def create_app(config_object=None) -> Flask:
     db_path = app.config.get("DATABASE_PATH", Config.DATABASE_PATH)
     try:
         init_db(db_path)
+        ConfigService.get_config_model()
         UserConfigService.ensure_default_config()
     except Exception as err:
         logger.error("Failed to initialize database at %s: %s", db_path, err)

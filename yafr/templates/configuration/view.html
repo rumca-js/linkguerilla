@@ -683,6 +683,12 @@
                   </div>
 
                   <div class="col-12 col-md-6">
+                    <label for="data_export_path" class="form-label fw-semibold">Data Export Path</label>
+                    <input type="text" class="form-control shadow-sm" id="data_export_path" name="data_export_path" value="{{ config.data_export_path or '' }}" placeholder="/path/to/exports">
+                    <div class="form-text">Root directory used by local data exports.</div>
+                  </div>
+
+                  <div class="col-12 col-md-6">
                     <div class="form-check form-switch card p-3 border shadow-sm mt-3">
                       <input class="form-check-input ms-0 me-3" type="checkbox" role="switch" id="debug_mode" name="debug_mode" {% if config.debug_mode %}checked{% endif %}>
                       <label class="form-check-label fw-semibold" for="debug_mode">

@@ -1,7 +1,7 @@
 """
 Export Background Job Handler for YAFR.
 
-Handles JOB_DATA_EXPORT ('data-export'), delegating execution to ExportService
+Handles JOB_DATA_EXPORT ('data-export'), delegating execution to DataExportService
 and recording audit summaries in applogging.
 """
 
@@ -10,11 +10,11 @@ import logging
 from typing import Any, Dict
 
 from sqlalchemy.orm import Session
+from linkarchivetools.model.dataexport import DataExportService
 from linkarchivetools.model.definitions import BackgroundJob
 
 from yafr.db.data_export_repository import DataExportRepository
 from yafr.db.logging_repository import LoggingRepository
-from yafr.services.export_service import ExportService
 from yafr.services.job_service import JOB_DATA_EXPORT
 from yafr.workers.jobs.base import BaseJobHandler
 
@@ -106,12 +106,12 @@ class ExportJobHandler(BaseJobHandler):
             }
 
         try:
-            kwargs: Dict[str, Any] = {"session": session}
+            kwargs: Dict[str, Any] = {}
             if export_root is not None:
                 kwargs["export_root"] = export_root
             if batch_size is not None:
                 kwargs["batch_size"] = batch_size
-            summary = ExportService.run_export(config, **kwargs)
+            summary = DataExportService(session=session).run_export(config, **kwargs)
         except Exception as err:
             err_msg = f"Export failed for config #{config_id}: {err}"
             logger.warning(err_msg)

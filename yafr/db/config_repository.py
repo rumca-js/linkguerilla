@@ -66,10 +66,14 @@ class ConfigRepository(BaseRepository[ConfigurationEntry]):
                 enable_social_data=True,
                 enable_crawling=False,
                 remove_unlisted_entries=True,
+                data_export_path=str(Config.get_export_dir()),
             )
             self.session.add(config)
             self.session.commit()
             logger.info("Initialized default ConfigurationEntry (id=%s)", config.id)
+        elif not (config.data_export_path or "").strip():
+            config.data_export_path = str(Config.get_export_dir())
+            self.session.commit()
 
         return config
 
@@ -153,6 +157,7 @@ class ConfigRepository(BaseRepository[ConfigurationEntry]):
         defaults = {
             "instance_title": DEFAULT_TITLE,
             "instance_description": DEFAULT_DESCRIPTION,
+            "data_export_path": str(Config.get_export_dir()),
             "local_icons": False,
             "max_number_of_user_search": 300,
             "max_user_entry_visit_history": 5000,

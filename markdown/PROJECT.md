@@ -232,7 +232,7 @@ It should be possible to download a new database .db file from the internet, or 
  - ConfigurationView - allows user to change configurationentry properties (display style)
  - ExportView (`/export`) - provides ability to manage `DataExport` profiles and browse/download exported files sandboxed under `Config.get_export_dir()` (`YAFR_EXPORT_DIR`).
    - Currently supports local JSON entry exports (`export_type="local"`, `format_json=True`, `export_entries=True`) with optional `export_entries_bookmarks` / `export_entries_permanents` filters, daily UTC scheduling (`export_time`), and `remote_path` configuration (stored on the profile for future remote/git export workflows).
-   - Organization modes (`export_data`) are implemented by dedicated `JsonEntryExporter` subclasses in `yafr/services/export_service.py`:
+   - Organization modes (`export_data`) are implemented by dedicated `JsonEntryExporter` subclasses in `linkarchivetools.model.dataexport` (`DataExportService`):
      - `notime` (`NotimeJsonEntryExporter`): writes `entries.json` directly into the configured `local_path` directory.
      - `yearly` (`YearlyJsonEntryExporter`): groups entries into per-year directories (`YYYY/entries.json`, or `unknown/entries.json`).
      - `daily` (`DailyJsonEntryExporter`): groups entries into nested `YYYY/MM/YYYY-MM-DD/entries.json` directories (or `unknown/entries.json`), allowing `yearly` and `daily` exports to share a directory.

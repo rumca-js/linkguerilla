@@ -615,6 +615,29 @@ class TestUserConfigServiceAndStartup(unittest.TestCase):
         html_sources = res_sources.get_data(as_text=True)
         self.assertIn('data-bs-theme="light"', html_sources)
 
+    def test_data_export_path_seeded_and_editable(self):
+        """ConfigurationEntry.data_export_path is seeded by default, rendered, and editable."""
+        from yafr.config import Config
+
+        config = ConfigRepository(self.session).get_config()
+        self.assertEqual(config.data_export_path, str(Config.get_export_dir()))
+
+        client = self.app.test_client()
+        res_get = client.get("/configuration")
+        self.assertEqual(res_get.status_code, 200)
+        self.assertIn('name="data_export_path"', res_get.get_data(as_text=True))
+
+        res_post = client.post(
+            "/configuration",
+            data={"data_export_path": "/tmp/custom-yafr-exports"},
+            follow_redirects=True,
+        )
+        self.assertEqual(res_post.status_code, 200)
+        self.assertEqual(
+            ConfigRepository(self.session).get_config().data_export_path,
+            "/tmp/custom-yafr-exports",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

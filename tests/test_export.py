@@ -20,8 +20,8 @@ from linkarchivetools.model.definitions import (
 
 from yafr.app import create_app
 from yafr.config import Config
+from linkarchivetools.model.dataexport import DataExportService
 from yafr.db import DataExportRepository, close_session, get_session
-from yafr.services.export_service import ExportService
 from yafr.services.job_service import JOB_DATA_EXPORT
 from yafr.workers.job_executor import JobExecutor
 from yafr.workers.jobs.export_jobs import ExportJobHandler
@@ -48,6 +48,7 @@ class TestExportConfigAndRepository(unittest.TestCase):
         )
         self.session = get_session()
         self.repo = DataExportRepository(self.session)
+        self.export_service = DataExportService(session=self.session)
 
     def tearDown(self):
         close_session()
@@ -132,6 +133,7 @@ class TestExportService(unittest.TestCase):
         )
         self.session = get_session()
         self.repo = DataExportRepository(self.session)
+        self.export_service = DataExportService(session=self.session)
 
     def tearDown(self):
         close_session()
@@ -170,21 +172,21 @@ class TestExportService(unittest.TestCase):
 
     def test_resolve_export_path_blocks_traversal_and_symlink_escape(self):
         with self.assertRaises(ValueError):
-            ExportService.resolve_export_path("../outside")
+            self.export_service.resolve_export_path("../outside")
         with self.assertRaises(ValueError):
-            ExportService.resolve_export_path("/etc/passwd")
+            self.export_service.resolve_export_path("/etc/passwd")
 
         outside = Path(self.temp_dir.name).parent / "outside_target"
         symlink = self.export_root / "escape_link"
         symlink.symlink_to(outside)
         with self.assertRaises(ValueError):
-            ExportService.resolve_export_path("escape_link/sub")
+            self.export_service.resolve_export_path("escape_link/sub")
 
     def test_notime_export_batched_and_empty_db(self):
         cfg = self.repo.create(local_path="flat_empty", export_data="notime")
         self.repo.commit()
 
-        empty_summary = ExportService.run_export(cfg, session=self.session)
+        empty_summary = self.export_service.run_export(cfg)
         self.assertEqual(empty_summary["exported"], 0)
         self.assertEqual(empty_summary["files_written"], 1)
         empty_data = json.loads(
@@ -195,7 +197,7 @@ class TestExportService(unittest.TestCase):
         self._seed_entries()
         cfg2 = self.repo.create(local_path="flat_all", export_data="notime")
         self.repo.commit()
-        summary = ExportService.run_export(cfg2, session=self.session, batch_size=2)
+        summary = self.export_service.run_export(cfg2, batch_size=2)
         self.assertEqual(summary["exported"], 3)
         self.assertEqual(summary["files_written"], 1)
         data = json.loads(
@@ -209,7 +211,7 @@ class TestExportService(unittest.TestCase):
         cfg_daily = self.repo.create(local_path="by_day", export_data="daily")
         self.repo.commit()
 
-        yearly_summary = ExportService.run_export(cfg_yearly, session=self.session, batch_size=2)
+        yearly_summary = self.export_service.run_export(cfg_yearly, batch_size=2)
         self.assertEqual(yearly_summary["exported"], 3)
         self.assertEqual(yearly_summary["buckets"], ["2024", "2025", "unknown"])
         self.assertEqual(
@@ -225,7 +227,7 @@ class TestExportService(unittest.TestCase):
             1,
         )
 
-        daily_summary = ExportService.run_export(cfg_daily, session=self.session, batch_size=1)
+        daily_summary = self.export_service.run_export(cfg_daily, batch_size=1)
         self.assertEqual(daily_summary["exported"], 3)
         self.assertEqual(
             daily_summary["buckets"],
@@ -250,8 +252,8 @@ class TestExportService(unittest.TestCase):
         cfg_daily = self.repo.create(local_path="shared", export_data="daily")
         self.repo.commit()
 
-        ExportService.run_export(cfg_yearly, session=self.session)
-        ExportService.run_export(cfg_daily, session=self.session)
+        self.export_service.run_export(cfg_yearly)
+        self.export_service.run_export(cfg_daily)
 
         self.assertTrue((self.export_root / "shared" / "2024" / "entries.json").is_file())
         self.assertTrue(
@@ -277,23 +279,23 @@ class TestExportService(unittest.TestCase):
         )
         self.repo.commit()
 
-        res_bm = ExportService.run_export(cfg_bm, session=self.session)
+        res_bm = self.export_service.run_export(cfg_bm)
         self.assertEqual(res_bm["exported"], 1)
 
-        res_perm = ExportService.run_export(cfg_perm, session=self.session)
+        res_perm = self.export_service.run_export(cfg_perm)
         self.assertEqual(res_perm["exported"], 1)
 
-        res_warn = ExportService.run_export(cfg_warn, session=self.session)
+        res_warn = self.export_service.run_export(cfg_warn)
         self.assertEqual(res_warn["exported"], 3)
         self.assertTrue(any("format_md" in w for w in res_warn["errors"]))
 
         bad_type = self.repo.create(local_path="bad", export_type="git")
         with self.assertRaises(ValueError):
-            ExportService.run_export(bad_type, session=self.session)
+            self.export_service.run_export(bad_type)
 
         bad_fmt = self.repo.create(local_path="bad2", format_json=False)
         with self.assertRaises(ValueError):
-            ExportService.run_export(bad_fmt, session=self.session)
+            self.export_service.run_export(bad_fmt)
 
 
 class TestExportJobAndScheduler(unittest.TestCase):
@@ -316,6 +318,7 @@ class TestExportJobAndScheduler(unittest.TestCase):
         )
         self.session = get_session()
         self.repo = DataExportRepository(self.session)
+        self.export_service = DataExportService(session=self.session)
 
     def tearDown(self):
         close_session()
