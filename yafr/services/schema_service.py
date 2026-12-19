@@ -103,6 +103,7 @@ class SchemaService:
                 }
             )
 
+        columns_data.sort(key=lambda col: col["name"].lower())
         return columns_data
 
     @classmethod
@@ -227,19 +228,22 @@ class SchemaService:
         exists_in_db = table_name in existing_tables
 
         if not exists_in_db:
-            columns_to_add = [
-                {
-                    "name": col.name,
-                    "type": str(col.type),
-                    "nullable": bool(col.nullable),
-                    "default": (
-                        str(col.server_default.arg).strip("'\"")
-                        if col.server_default is not None
-                        else None
-                    ),
-                }
-                for col in defined_table.columns
-            ]
+            columns_to_add = sorted(
+                [
+                    {
+                        "name": col.name,
+                        "type": str(col.type),
+                        "nullable": bool(col.nullable),
+                        "default": (
+                            str(col.server_default.arg).strip("'\"")
+                            if col.server_default is not None
+                            else None
+                        ),
+                    }
+                    for col in defined_table.columns
+                ],
+                key=lambda col: col["name"].lower(),
+            )
             return {
                 "table_name": table_name,
                 "defined_in_models": True,
@@ -311,6 +315,10 @@ class SchemaService:
                             "null_count": null_count,
                         }
                     )
+
+        columns_to_add.sort(key=lambda col: col["name"].lower())
+        columns_to_remove.sort(key=lambda col: col["name"].lower())
+        defaults_to_reapply.sort(key=lambda col: col["name"].lower())
 
         total_null_defaults = sum(d["null_count"] for d in defaults_to_reapply)
         is_synced = (

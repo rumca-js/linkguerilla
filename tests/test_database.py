@@ -320,6 +320,7 @@ class TestDatabaseWebRoutes(unittest.TestCase):
         self.assertEqual(data["table"], "linkdatamodel")
         self.assertIsInstance(data["columns"], list)
         col_names = [c["name"] for c in data["columns"]]
+        self.assertEqual(col_names, sorted(col_names, key=str.lower))
         self.assertIn("id", col_names)
         self.assertIn("link", col_names)
         self.assertIn("title", col_names)
@@ -432,6 +433,11 @@ class TestDatabaseWebRoutes(unittest.TestCase):
 
         remove_names = [c["name"] for c in diff_data["columns_to_remove"]]
         self.assertIn("legacy_extra_col", remove_names)
+        self.assertEqual(remove_names, sorted(remove_names, key=str.lower))
+        add_names = [c["name"] for c in diff_data["columns_to_add"]]
+        self.assertEqual(add_names, sorted(add_names, key=str.lower))
+        default_names = [c["name"] for c in diff_data["defaults_to_reapply"]]
+        self.assertEqual(default_names, sorted(default_names, key=str.lower))
 
         # 3. Call fix endpoint
         res_fix = self.client.post(
