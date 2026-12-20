@@ -8,8 +8,8 @@ stored credentials (name, username, password) in the credentials table.
 import logging
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from linkarchivetools.services.credentials import CredentialsService
 from yafr.db import get_session
-from yafr.services.credentials_service import CredentialsService
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def credentials_list():
     Renders CredentialsScreen listing all configured credentials.
     """
     session = get_session()
-    credentials = CredentialsService.list_credentials(session=session)
+    credentials = CredentialsService(session=session).list_credentials()
     return render_template("credentials/view.html", credentials=credentials)
 
 
@@ -34,13 +34,16 @@ def credential_add():
     if request.method == "POST":
         session = get_session()
         try:
-            CredentialsService.create_credential(
-                request.form.to_dict(), session=session
+            CredentialsService(session=session).create_credential(
+                request.form.to_dict()
             )
+            session.commit()
             flash("Credential created successfully.", "success")
         except ValueError as exc:
+            session.rollback()
             flash(str(exc), "danger")
         except Exception as exc:
+            session.rollback()
             logger.error("Failed to create credential: %s", exc)
             flash(f"Failed to create credential: {exc}", "danger")
         return redirect(url_for("credentials.credentials_list"))
@@ -58,20 +61,22 @@ def credential_edit(credential_id: int):
     Renders the edit-credential form (GET) and saves changes (POST).
     """
     session = get_session()
-    credential = CredentialsService.get_credential(credential_id, session=session)
+    service = CredentialsService(session=session)
+    credential = service.get_credential(credential_id)
     if not credential:
         flash("Credential not found.", "warning")
         return redirect(url_for("credentials.credentials_list"))
 
     if request.method == "POST":
         try:
-            CredentialsService.update_credential(
-                credential_id, request.form.to_dict(), session=session
-            )
+            service.update_credential(credential_id, request.form.to_dict())
+            session.commit()
             flash("Credential updated successfully.", "success")
         except ValueError as exc:
+            session.rollback()
             flash(str(exc), "danger")
         except Exception as exc:
+            session.rollback()
             logger.error("Failed to update credential %d: %s", credential_id, exc)
             flash(f"Failed to update credential: {exc}", "danger")
         return redirect(url_for("credentials.credentials_list"))
@@ -90,12 +95,14 @@ def credential_delete(credential_id: int):
     """
     session = get_session()
     try:
-        deleted = CredentialsService.delete_credential(credential_id, session=session)
+        deleted = CredentialsService(session=session).delete_credential(credential_id)
         if deleted:
+            session.commit()
             flash("Credential deleted.", "success")
         else:
             flash("Credential not found.", "warning")
     except Exception as exc:
+        session.rollback()
         logger.error("Failed to delete credential %d: %s", credential_id, exc)
         flash(f"Failed to delete credential: {exc}", "danger")
 

@@ -4,7 +4,6 @@ Service layer package exports for YAFR.
 
 from yafr.services.base_builder import BaseUrlBuilder
 from yafr.services.config_service import ConfigService
-from yafr.services.credentials_service import CredentialsService
 from yafr.services.database_service import DatabaseService
 from yafr.services.entry_builder import EntryBuilder, EntryLinkBuilder
 from yafr.services.import_service import ImportService
@@ -24,7 +23,6 @@ from yafr.services.webtools_service import (
 __all__ = [
     "BaseUrlBuilder",
     "ConfigService",
-    "CredentialsService",
     "DatabaseService",
     "EntryBuilder",
     "EntryLinkBuilder",

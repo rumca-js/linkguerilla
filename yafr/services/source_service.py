@@ -26,9 +26,9 @@ from linkarchivetools.model.definitions import (
     SourcesTable,
 )
 from linkarchivetools.model.sources import Sources
+from linkarchivetools.services.credentials import CredentialsService
 from yafr.db.block_repository import BlockEntryRepository
 from yafr.db.config_repository import ConfigRepository
-from yafr.db.credentials_repository import CredentialsRepository
 from yafr.db.entry_repository import EntryRepository
 from yafr.db.job_repository import JobRepository
 from yafr.db.logging_repository import LoggingRepository
@@ -861,8 +861,9 @@ class EmailSourceExtractor:
         session: Session,
     ) -> FetchExtractionResult:
         try:
-            creds_repo = CredentialsRepository(session=session)
-            creds = creds_repo.get_credential(source.credentials_id)
+            creds = CredentialsService(session=session).get_credential(
+                source.credentials_id
+            )
             if not creds:
                 raise ValueError(
                     f"Credentials not found for email source {source.id} (credentials_id={source.credentials_id})"
