@@ -8,7 +8,7 @@ candidate URLs against configured EntryRules and BlockEntry records.
 import logging
 from flask import Blueprint, jsonify, request
 from yafr.db import get_session
-from yafr.services.rule_service import RuleService
+from yafr.web.routes_rules import evaluate_rule_test
 from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)
@@ -40,7 +40,7 @@ def test_rule_url():
             return jsonify({"success": False, "error": "URL is required."}), 400
 
         session = get_session()
-        result = RuleService.test_url(str(url).strip(), session=session)
+        result = evaluate_rule_test(str(url).strip(), session=session)
         status_code = 200 if result.get("success") else 400
         return jsonify(result), status_code
 

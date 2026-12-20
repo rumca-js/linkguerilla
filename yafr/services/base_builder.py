@@ -160,9 +160,9 @@ class BaseUrlBuilder:
 
             # URL regex matching (supports comma-separated regex patterns)
             if rule.trigger_rule_url:
-                from yafr.services.rule_service import RuleService
+                from linkarchivetools.services.entryrules import EntryRulesService
 
-                if RuleService.match_url_patterns(rule.trigger_rule_url, url):
+                if EntryRulesService.match_url_patterns(rule.trigger_rule_url, url):
                     rule_matched = True
 
             # Optional trigger_text matching (supports comma-separated terms)

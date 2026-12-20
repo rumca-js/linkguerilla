@@ -40,6 +40,138 @@ def rules_list():
     )
 
 
+def to_rule_dict(rule, matched_pattern=None):
+    """Serialize an EntryRules record into a JSON-compatible dictionary."""
+    actions = []
+    if rule.block:
+        actions.append("Block link")
+    if rule.trust:
+        actions.append("Trust link (mark active)")
+    if rule.auto_tag:
+        actions.append(f"Add tags: {rule.auto_tag}")
+    if rule.apply_age_limit and rule.apply_age_limit > 0:
+        actions.append(f"Apply age limit: {rule.apply_age_limit}")
+    if not actions:
+        actions.append("No action")
+
+    return {
+        "id": rule.id,
+        "rule_name": rule.rule_name or f"Rule #{rule.id}",
+        "priority": rule.priority if rule.priority is not None else 0,
+        "enabled": bool(rule.enabled),
+        "block": bool(rule.block),
+        "trust": bool(rule.trust),
+        "auto_tag": rule.auto_tag or "",
+        "apply_age_limit": int(rule.apply_age_limit or 0),
+        "trigger_rule_url": rule.trigger_rule_url or "",
+        "matched_pattern": matched_pattern,
+        "actions_summary": "; ".join(actions),
+    }
+
+
+def evaluate_rule_test(url, session=None):
+    """Evaluate a candidate URL against all EntryRules and BlockEntry records."""
+    from linkarchivetools.services.blocklist import BlockEntryService
+    from linkarchivetools.services.entryrules import EntryRulesService
+    from linkarchivetools.services.linkpolicy import LinkPolicyService
+
+    raw = (url or "").strip()
+    if not raw:
+        return {
+            "success": False,
+            "error": "URL is empty or undefined.",
+            "url": "",
+            "cleaned_url": "",
+            "is_blocked": False,
+            "is_blocked_by_rule": False,
+            "is_blocked_by_block_entry": False,
+            "is_trusted": False,
+            "auto_tags": [],
+            "age_limit": 0,
+            "matched_rule_id": None,
+            "rule_name": None,
+            "matching_rules": [],
+            "matching_block_entries": [],
+            "verdict": "URL is empty.",
+        }
+
+    sess = session or get_session()
+    cleaned_url = LinkPolicyService(session=sess).sanitize_url(raw) or raw
+    rules_service = EntryRulesService(session=sess)
+    all_rules = rules_service.list_rules(enabled_only=False, order_by="priority")
+
+    matching_rules = []
+    enabled_matches = []
+    first_rule_id = None
+    first_rule_name = None
+
+    for rule in all_rules:
+        matched_pattern = EntryRulesService.match_url_patterns(
+            rule.trigger_rule_url, cleaned_url
+        ) or EntryRulesService.match_url_patterns(rule.trigger_rule_url, raw)
+
+        if matched_pattern:
+            matching_rules.append(to_rule_dict(rule, matched_pattern=matched_pattern))
+            if first_rule_id is None:
+                first_rule_id = rule.id
+                first_rule_name = rule.rule_name or f"Rule #{rule.id}"
+            if rule.enabled:
+                enabled_matches.append(rule)
+
+    is_blocked_by_rule = any(rule.block for rule in enabled_matches)
+    is_trusted, auto_tags, age_limit = EntryRulesService.collect_rule_effects(
+        enabled_matches
+    )
+
+    block_entries = BlockEntryService(session=sess).get_matching_entries(
+        cleaned_url, raw_url=raw
+    )
+    matching_block_entries = [
+        {"id": b.id, "url": b.url, "block_list_id": b.block_list_id}
+        for b in block_entries
+    ]
+    is_blocked_by_block_entry = len(matching_block_entries) > 0
+    is_blocked = is_blocked_by_rule or is_blocked_by_block_entry
+
+    if is_blocked_by_rule and is_blocked_by_block_entry:
+        verdict = "Blocked by rule and block entry"
+    elif is_blocked_by_rule:
+        verdict = f"Blocked by rule '{first_rule_name}'"
+    elif is_blocked_by_block_entry:
+        verdict = f"Blocked by block entry '{matching_block_entries[0]['url']}'"
+    else:
+        extras = []
+        if is_trusted:
+            extras.append("trusted")
+        if auto_tags:
+            extras.append(f"tags: {', '.join(auto_tags)}")
+        if age_limit > 0:
+            extras.append(f"age limit: {age_limit}")
+        if extras:
+            verdict = f"Allowed ({'; '.join(extras)})"
+        elif matching_rules:
+            verdict = "Allowed (matching disabled rules only)"
+        else:
+            verdict = "Allowed (no matching rules or blocks)"
+
+    return {
+        "success": True,
+        "url": raw,
+        "cleaned_url": cleaned_url,
+        "is_blocked": is_blocked,
+        "is_blocked_by_rule": is_blocked_by_rule,
+        "is_blocked_by_block_entry": is_blocked_by_block_entry,
+        "is_trusted": is_trusted,
+        "auto_tags": auto_tags,
+        "age_limit": age_limit,
+        "matched_rule_id": first_rule_id,
+        "rule_name": first_rule_name,
+        "matching_rules": matching_rules,
+        "matching_block_entries": matching_block_entries,
+        "verdict": verdict,
+    }
+
+
 @rules_bp.route("/rules/test", methods=["POST"])
 def rule_test():
     """
@@ -47,7 +179,6 @@ def rule_test():
     Returns JSON response.
     """
     from flask import jsonify
-    from yafr.services.rule_service import RuleService
 
     url = None
     if request.is_json:
@@ -60,7 +191,7 @@ def rule_test():
         return jsonify({"success": False, "error": "URL is required."}), 400
 
     session = get_session()
-    result = RuleService.test_url(str(url).strip(), session=session)
+    result = evaluate_rule_test(str(url).strip(), session=session)
     status_code = 200 if result.get("success") else 400
     return jsonify(result), status_code
 

@@ -13,9 +13,9 @@ import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 from sqlalchemy.orm import Session
+from linkarchivetools.services.linkpolicy import LinkPolicyService
 from yafr.db import get_session
 from yafr.services.entry_builder import EntryBuilder
-from yafr.services.rule_service import RuleService
 from yafr.services.webtools_service import WebToolsWrapper
 
 logger = logging.getLogger(__name__)
@@ -115,15 +115,24 @@ class PreviewService:
         cleaned_url = builder.sanitize_url(raw) or raw
 
         # 1. Rule & Block Entry Evaluation
-        rule_res = RuleService.test_url(cleaned_url, session=sess)
-        is_blocked = rule_res.get("is_blocked", False)
-        is_blocked_by_rule = rule_res.get("is_blocked_by_rule", False)
-        is_blocked_by_block_entry = rule_res.get("is_blocked_by_block_entry", False)
+        policy_res = LinkPolicyService(session=sess).evaluate_url(
+            cleaned_url, ignore_policy=True
+        )
+        blocking_rules = [r for r in policy_res.matching_rules if r.block]
+        is_blocked_by_rule = len(blocking_rules) > 0
+        is_blocked_by_block_entry = len(policy_res.matching_block_entries) > 0
+        is_blocked = is_blocked_by_rule or is_blocked_by_block_entry
 
-        blocking_rule = rule_res.get("rule_name") if is_blocked_by_rule else None
-        blocking_block_entry = None
-        if is_blocked_by_block_entry and rule_res.get("matching_block_entries"):
-            blocking_block_entry = rule_res["matching_block_entries"][0].get("url")
+        blocking_rule = (
+            (blocking_rules[0].rule_name or f"Rule #{blocking_rules[0].id}")
+            if is_blocked_by_rule
+            else None
+        )
+        blocking_block_entry = (
+            policy_res.matching_block_entries[0].url
+            if is_blocked_by_block_entry
+            else None
+        )
 
         # 2. Media Type & Embed Player Detection
         media_type = "webpage"

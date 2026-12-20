@@ -11,7 +11,7 @@ from yafr.db import (
     close_session,
     get_session,
 )
-from yafr.services.rule_service import RuleService
+from yafr.web.routes_rules import evaluate_rule_test as test_url
 
 
 class TestRuleService(unittest.TestCase):
@@ -37,13 +37,13 @@ class TestRuleService(unittest.TestCase):
 
     def test_test_url_empty_input(self):
         """Testing an empty URL returns not allowed / error result."""
-        result = RuleService.test_url("", session=self.session)
+        result = test_url("", session=self.session)
         self.assertFalse(result["success"])
         self.assertIn("empty", result["error"].lower())
 
     def test_test_url_no_rules_no_blocks(self):
         """Testing a clean URL when no rules or blocks exist reports allowed with no actions."""
-        result = RuleService.test_url(
+        result = test_url(
             "https://clean-example.com/page", session=self.session
         )
         self.assertTrue(result["success"])
@@ -60,7 +60,7 @@ class TestRuleService(unittest.TestCase):
         """URL matching a BlockEntry record is reported as blocked by block entry."""
         b = self.block_repo.add_entry("malicious-tracker.org")
 
-        result = RuleService.test_url(
+        result = test_url(
             "https://sub.malicious-tracker.org/click?id=123", session=self.session
         )
         self.assertTrue(result["success"])
@@ -82,7 +82,7 @@ class TestRuleService(unittest.TestCase):
             block=True,
         )
 
-        result = RuleService.test_url(
+        result = test_url(
             "https://secure.bad-login.com/account", session=self.session
         )
         self.assertTrue(result["success"])
@@ -105,7 +105,7 @@ class TestRuleService(unittest.TestCase):
             apply_age_limit=18,
         )
 
-        result = RuleService.test_url(
+        result = test_url(
             "https://www.reddit.com/r/technology/comments/123", session=self.session
         )
         self.assertTrue(result["success"])
@@ -126,7 +126,7 @@ class TestRuleService(unittest.TestCase):
             block=True,
         )
 
-        result = RuleService.test_url(
+        result = test_url(
             "https://blocked-site.org/home", session=self.session
         )
         self.assertTrue(result["success"])
@@ -149,7 +149,7 @@ class TestRuleService(unittest.TestCase):
             auto_tag="spam",
         )
 
-        result = RuleService.test_url(
+        result = test_url(
             "https://spamdomain.com/buy", session=self.session
         )
         self.assertTrue(result["success"])
