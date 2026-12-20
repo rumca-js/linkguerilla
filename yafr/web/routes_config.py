@@ -7,9 +7,10 @@ alpha transparencies, quotas, limits, crawler rules, and quick UI presets.
 
 import logging
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from linkarchivetools.services.searchview import SearchViewService
 from yafr.db import get_session
 from yafr.db.user_config_repository import USER_CONFIG_FIELDS
-from yafr.services import ConfigService, SearchViewService, UserConfigService
+from yafr.services import ConfigService, UserConfigService
 from yafr.web.shared import (
     CONFIGURATION_GALLERY,
     CONFIGURATION_NEWS,
@@ -67,7 +68,7 @@ def configuration_view():
     session = get_session()
     config = ConfigService.get_config_model(session=session)
     user_config = UserConfigService.get_config_model(session=session)
-    search_views = SearchViewService.list_views(session=session)
+    search_views = SearchViewService(session=session).list_views()
 
     presets = [
         {
@@ -156,15 +157,20 @@ def save_search_view():
     }
 
     try:
+        service = SearchViewService(session=session)
         if view_id and view_id.strip():
-            SearchViewService.update_view(int(view_id), payload, session=session)
+            service.update_view(int(view_id), payload)
+            session.commit()
             flash(f"Search view '{payload['name']}' updated successfully.", "success")
         else:
-            SearchViewService.create_view(payload, session=session)
+            service.create_view(payload)
+            session.commit()
             flash(f"Search view '{payload['name']}' created successfully.", "success")
     except ValueError as val_err:
+        session.rollback()
         flash(str(val_err), "danger")
     except Exception as err:
+        session.rollback()
         logger.error("Failed to save search view: %s", err)
         flash(f"Error saving search view: {err}", "danger")
 
@@ -178,9 +184,11 @@ def delete_search_view(view_id: int):
     """
     session = get_session()
     try:
-        SearchViewService.delete_view(view_id, session=session)
+        SearchViewService(session=session).delete_view(view_id)
+        session.commit()
         flash("Search view deleted successfully.", "success")
     except Exception as err:
+        session.rollback()
         logger.error("Failed to delete search view %d: %s", view_id, err)
         flash(f"Error deleting search view: {err}", "danger")
 
@@ -194,9 +202,11 @@ def set_default_search_view(view_id: int):
     """
     session = get_session()
     try:
-        view = SearchViewService.set_default(view_id, session=session)
+        view = SearchViewService(session=session).set_default(view_id)
+        session.commit()
         flash(f"Search view '{view.name}' set as default.", "success")
     except Exception as err:
+        session.rollback()
         logger.error("Failed to set default search view %d: %s", view_id, err)
         flash(f"Error setting default search view: {err}", "danger")
 

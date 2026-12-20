@@ -12,125 +12,10 @@ from linkarchivetools.model.definitions import (
     LinkDataModel,
     SearchView,
 )
+from linkarchivetools.services.searchview import SearchViewService
 from yafr.app import create_app
-from yafr.db.search_view_repository import SearchViewRepository
 from yafr.db.session import close_session
 from yafr.search import FilterRegistry, SearchParser, SearchQueryBuilder
-from yafr.services.search_view_service import SearchViewService
-
-
-class TestSearchViewRepository(unittest.TestCase):
-    """
-    Tests for SearchViewRepository CRUD operations.
-    """
-
-    def setUp(self):
-        self.engine = create_engine("sqlite:///:memory:")
-        Base.metadata.create_all(self.engine)
-        self.session_factory = sessionmaker(bind=self.engine)
-        self.Session = scoped_session(self.session_factory)
-        self.session = self.Session()
-        self.repo = SearchViewRepository(self.session)
-
-    def tearDown(self):
-        self.session.close()
-        self.Session.remove()
-        Base.metadata.drop_all(self.engine)
-
-    def test_create_and_get_view(self):
-        view = self.repo.create_view(
-            name="Test View",
-            default=True,
-            priority=10,
-            filter_statement="tag=news",
-            order_by="-date_published",
-        )
-        self.assertIsNotNone(view.id)
-        self.assertEqual(view.name, "Test View")
-        self.assertTrue(view.default)
-        self.assertEqual(view.priority, 10)
-        self.assertEqual(view.filter_statement, "tag=news")
-        self.assertEqual(view.order_by, "-date_published")
-
-        fetched = self.repo.get_view(view.id)
-        self.assertIsNotNone(fetched)
-        self.assertEqual(fetched.name, "Test View")
-
-        by_name = self.repo.get_by_name("Test View")
-        self.assertIsNotNone(by_name)
-        self.assertEqual(by_name.id, view.id)
-
-    def test_list_views_ordered_by_priority(self):
-        self.repo.create_view(name="High Priority", priority=1)
-        self.repo.create_view(name="Low Priority", priority=100)
-        self.repo.create_view(name="Medium Priority", priority=50)
-
-        views = self.repo.list_views(order_by="priority")
-        self.assertEqual(len(views), 3)
-        self.assertEqual(views[0].name, "High Priority")
-        self.assertEqual(views[1].name, "Medium Priority")
-        self.assertEqual(views[2].name, "Low Priority")
-
-    def test_update_view(self):
-        view = self.repo.create_view(name="Initial Name", priority=5)
-        updated = self.repo.update_view(
-            view.id,
-            name="Updated Name",
-            priority=2,
-            filter_statement="status=active",
-            order_by="votes",
-        )
-        self.assertIsNotNone(updated)
-        self.assertEqual(updated.name, "Updated Name")
-        self.assertEqual(updated.priority, 2)
-        self.assertEqual(updated.filter_statement, "status=active")
-        self.assertEqual(updated.order_by, "votes")
-
-    def test_delete_view(self):
-        view = self.repo.create_view(name="To Delete")
-        self.assertTrue(self.repo.delete_view(view.id))
-        self.assertIsNone(self.repo.get_view(view.id))
-        self.assertFalse(self.repo.delete_view(99999))
-
-    def test_set_default_unsets_other_defaults(self):
-        v1 = self.repo.create_view(name="View 1", default=True)
-        v2 = self.repo.create_view(name="View 2", default=False)
-
-        self.assertTrue(v1.default)
-        self.assertFalse(v2.default)
-
-        self.repo.set_default(v2.id)
-        self.session.refresh(v1)
-        self.session.refresh(v2)
-
-        self.assertFalse(v1.default)
-        self.assertTrue(v2.default)
-
-    def test_only_one_filter_can_be_default_repo(self):
-        # Creating multiple default views sequentially leaves only the latest default
-        v1 = self.repo.create_view(name="Default 1", default=True)
-        self.assertTrue(v1.default)
-
-        v2 = self.repo.create_view(name="Default 2", default=True)
-        self.session.refresh(v1)
-        self.assertFalse(v1.default)
-        self.assertTrue(v2.default)
-
-        # Updating v1 back to default unsets v2
-        self.repo.update_view(v1.id, default=True)
-        self.session.refresh(v1)
-        self.session.refresh(v2)
-        self.assertTrue(v1.default)
-        self.assertFalse(v2.default)
-
-        # Test ensure_single_default clears multiple if present
-        v2.default = True
-        self.session.commit()
-        self.repo.ensure_single_default()
-        self.session.refresh(v1)
-        self.session.refresh(v2)
-        defaults = [v for v in (v1, v2) if v.default]
-        self.assertEqual(len(defaults), 1)
 
 
 class TestSearchViewService(unittest.TestCase):
@@ -151,20 +36,20 @@ class TestSearchViewService(unittest.TestCase):
         Base.metadata.drop_all(self.engine)
 
     def test_create_view_validation(self):
+        service = SearchViewService(session=self.session)
         # Empty name should raise ValueError
         with self.assertRaises(ValueError):
-            SearchViewService.create_view({"name": "   "}, session=self.session)
+            service.create_view({"name": "   "})
 
         # Valid creation
-        view = SearchViewService.create_view(
+        view = service.create_view(
             {
                 "name": "Python Articles",
                 "default": "true",
                 "priority": "5",
                 "filter_statement": "tag=python",
                 "order_by": "votes",
-            },
-            session=self.session,
+            }
         )
         self.assertEqual(view.name, "Python Articles")
         self.assertTrue(view.default)
@@ -172,39 +57,35 @@ class TestSearchViewService(unittest.TestCase):
 
         # Duplicate name should raise ValueError
         with self.assertRaises(ValueError):
-            SearchViewService.create_view(
-                {"name": "Python Articles"}, session=self.session
-            )
+            service.create_view({"name": "Python Articles"})
 
     def test_update_view_validation(self):
-        v1 = SearchViewService.create_view({"name": "View One"}, session=self.session)
-        v2 = SearchViewService.create_view({"name": "View Two"}, session=self.session)
+        service = SearchViewService(session=self.session)
+        v1 = service.create_view({"name": "View One"})
+        v2 = service.create_view({"name": "View Two"})
 
         # Renaming v2 to v1's name should raise ValueError
         with self.assertRaises(ValueError):
-            SearchViewService.update_view(
-                v2.id, {"name": "View One"}, session=self.session
-            )
+            service.update_view(v2.id, {"name": "View One"})
 
         # Valid update
-        updated = SearchViewService.update_view(
+        updated = service.update_view(
             v2.id,
             {"priority": 10, "filter_statement": "tag=tech"},
-            session=self.session,
         )
         self.assertEqual(updated.priority, 10)
         self.assertEqual(updated.filter_statement, "tag=tech")
 
     def test_to_dict_structure(self):
-        view = SearchViewService.create_view(
+        service = SearchViewService(session=self.session)
+        view = service.create_view(
             {
                 "name": "Dict Test",
                 "default": False,
                 "priority": 3,
                 "filter_statement": "title=test",
                 "order_by": "date_published",
-            },
-            session=self.session,
+            }
         )
         d = SearchViewService.to_dict(view)
         self.assertEqual(d["id"], view.id)
@@ -364,15 +245,15 @@ class TestSearchViewAPIAndSearch(unittest.TestCase):
             session.commit()
 
             # Create custom SearchView: filter_statement="tag=python", order_by="-page_rating_votes"
-            view = SearchViewService.create_view(
+            view = SearchViewService(session=session).create_view(
                 {
                     "name": "Top Python",
                     "priority": 1,
                     "filter_statement": "tag=python",
                     "order_by": "-page_rating_votes",
-                },
-                session=session,
+                }
             )
+            session.commit()
 
             # Test FilterRegistry exposes custom view
             filters = FilterRegistry.get_available_filters(session=session)
@@ -399,14 +280,14 @@ class TestSearchViewAPIAndSearch(unittest.TestCase):
             e2.date_dead_since = datetime(2026, 1, 1, tzinfo=timezone.utc)
             session.commit()
 
-            dead_view = SearchViewService.create_view(
+            dead_view = SearchViewService(session=session).create_view(
                 {
                     "name": "Dead First",
                     "priority": 2,
                     "order_by": "-date_dead_since",
-                },
-                session=session,
+                }
             )
+            session.commit()
             entries_dead, count_dead = SearchQueryBuilder.execute_search(
                 session=session,
                 parsed_query=SearchParser.parse(""),
@@ -452,10 +333,10 @@ class TestSearchViewAPIAndSearch(unittest.TestCase):
             self.assertTrue(filters[0].is_default)
 
             # 2. Add non-default custom view
-            v1 = SearchViewService.create_view(
-                {"name": "Custom Non-Default", "default": False, "priority": 10},
-                session=session,
+            v1 = SearchViewService(session=session).create_view(
+                {"name": "Custom Non-Default", "default": False, "priority": 10}
             )
+            session.commit()
             filters = FilterRegistry.get_available_filters(session=session)
             defaults = [f for f in filters if f.is_default]
             self.assertEqual(len(defaults), 1)
@@ -463,10 +344,10 @@ class TestSearchViewAPIAndSearch(unittest.TestCase):
             self.assertEqual(filters[0].id, "date_published")
 
             # 3. Add custom view with default=True: should become the ONLY default and be at index 0
-            v2 = SearchViewService.create_view(
-                {"name": "Custom Default View", "default": True, "priority": 5},
-                session=session,
+            v2 = SearchViewService(session=session).create_view(
+                {"name": "Custom Default View", "default": True, "priority": 5}
             )
+            session.commit()
             filters = FilterRegistry.get_available_filters(session=session)
             defaults = [f for f in filters if f.is_default]
             self.assertEqual(len(defaults), 1)

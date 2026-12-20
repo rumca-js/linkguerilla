@@ -7,8 +7,8 @@ creating, updating, deleting, and setting default SearchViews.
 
 import logging
 from flask import Blueprint, jsonify, request
+from linkarchivetools.services.searchview import SearchViewService
 from yafr.db import get_session
-from yafr.services.search_view_service import SearchViewService
 from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ def list_search_views():
     try:
         session = get_session()
         order_by = request.args.get("order_by", "priority")
-        views = SearchViewService.list_views(order_by=order_by, session=session)
+        views = SearchViewService(session=session).list_views(order_by=order_by)
         data = [SearchViewService.to_dict(v) for v in views]
         return jsonify({"success": True, "search_views": data, "count": len(data)})
     except Exception as err:
@@ -41,7 +41,7 @@ def get_search_view(view_id: int):
     """
     try:
         session = get_session()
-        view = SearchViewService.get_view(view_id, session=session)
+        view = SearchViewService(session=session).get_view(view_id)
         if not view:
             return api_response(
                 success=False,
@@ -62,6 +62,7 @@ def create_search_view():
     Creates a new search view.
     Accepts JSON or form data.
     """
+    session = get_session()
     try:
         payload = request.get_json(silent=True) or request.form.to_dict()
         if not payload:
@@ -71,8 +72,8 @@ def create_search_view():
                 status_code=400,
             )
 
-        session = get_session()
-        view = SearchViewService.create_view(payload, session=session)
+        view = SearchViewService(session=session).create_view(payload)
+        session.commit()
         return (
             jsonify(
                 {
@@ -84,8 +85,10 @@ def create_search_view():
             201,
         )
     except ValueError as val_err:
+        session.rollback()
         return api_response(success=False, error=str(val_err), status_code=400)
     except Exception as err:
+        session.rollback()
         logger.error("Failed to create search view: %s", err)
         return api_response(success=False, error=str(err), status_code=500)
 
@@ -96,6 +99,7 @@ def update_search_view(view_id: int):
     Updates an existing search view.
     Accepts JSON or form data.
     """
+    session = get_session()
     try:
         payload = request.get_json(silent=True) or request.form.to_dict()
         if not payload:
@@ -105,8 +109,8 @@ def update_search_view(view_id: int):
                 status_code=400,
             )
 
-        session = get_session()
-        view = SearchViewService.update_view(view_id, payload, session=session)
+        view = SearchViewService(session=session).update_view(view_id, payload)
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -115,8 +119,10 @@ def update_search_view(view_id: int):
             }
         )
     except ValueError as val_err:
+        session.rollback()
         return api_response(success=False, error=str(val_err), status_code=400)
     except Exception as err:
+        session.rollback()
         logger.error("Failed to update search view %d: %s", view_id, err)
         return api_response(success=False, error=str(err), status_code=500)
 
@@ -126,9 +132,10 @@ def delete_search_view(view_id: int):
     """
     Deletes a search view.
     """
+    session = get_session()
     try:
-        session = get_session()
-        SearchViewService.delete_view(view_id, session=session)
+        SearchViewService(session=session).delete_view(view_id)
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -137,8 +144,10 @@ def delete_search_view(view_id: int):
             }
         )
     except ValueError as val_err:
+        session.rollback()
         return api_response(success=False, error=str(val_err), status_code=404)
     except Exception as err:
+        session.rollback()
         logger.error("Failed to delete search view %d: %s", view_id, err)
         return api_response(success=False, error=str(err), status_code=500)
 
@@ -148,9 +157,10 @@ def set_default_search_view(view_id: int):
     """
     Sets a search view as default and clears default from others.
     """
+    session = get_session()
     try:
-        session = get_session()
-        view = SearchViewService.set_default(view_id, session=session)
+        view = SearchViewService(session=session).set_default(view_id)
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -159,7 +169,9 @@ def set_default_search_view(view_id: int):
             }
         )
     except ValueError as val_err:
+        session.rollback()
         return api_response(success=False, error=str(val_err), status_code=404)
     except Exception as err:
+        session.rollback()
         logger.error("Failed to set default search view %d: %s", view_id, err)
         return api_response(success=False, error=str(err), status_code=500)

@@ -10,7 +10,6 @@ from yafr.services.import_service import ImportService
 from yafr.services.job_service import JobService
 from yafr.services.preview_service import PreviewService
 from yafr.services.schema_service import SchemaService
-from yafr.services.search_view_service import SearchViewService
 from yafr.services.source_builder import SourceBuilder
 from yafr.services.source_service import SourceService
 from yafr.services.user_config_service import UserConfigService
@@ -30,7 +29,6 @@ __all__ = [
     "JobService",
     "PreviewService",
     "SchemaService",
-    "SearchViewService",
     "SourceBuilder",
     "SourceService",
     "UserConfigService",
