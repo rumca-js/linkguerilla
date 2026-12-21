@@ -8,11 +8,12 @@ visit recording, status code changes, and tags updates.
 import logging
 import re
 from flask import Blueprint, request
+from yafr.db import EntryRepository, HistoryRepository, get_session
+from yafr.web.shared import api_response
+
 import webtoolkit
 from linkarchivetools.builders import EntryBuilder
 from linkarchivetools.model.definitions import ReadLater
-from yafr.db import EntryRepository, HistoryRepository, get_session
-from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)
 api_entries_bp = Blueprint("api_entries", __name__, url_prefix="/api/entries")
@@ -576,7 +577,8 @@ def batch_add():
     session = get_session()
 
     if len(cleaned_links) > 200:
-        from yafr.services.import_service import ImportService
+        from linkarchivetools.services.dataimport import ImportService
+        from yafr.config import Config
 
         records = [
             {
@@ -587,12 +589,13 @@ def batch_add():
             }
             for link in cleaned_links
         ]
-        queued = ImportService.enqueue_batch_import(
+        queued = ImportService(session=session).enqueue_batch_import(
             records=records,
             target="links",
-            session=session,
+            import_root=Config.get_import_dir(),
             prefix="batch_links",
         )
+        session.commit()
         return api_response(
             success=True,
             data={

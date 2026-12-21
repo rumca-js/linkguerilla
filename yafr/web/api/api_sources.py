@@ -343,18 +343,20 @@ def batch_add():
     session = get_session()
 
     if len(cleaned_items) > 100:
-        from yafr.services.import_service import ImportService
+        from linkarchivetools.services.dataimport import ImportService
+        from yafr.config import Config
 
         records = [
             {"url": it["url"], **({"source_type": it["source_type"]} if it["source_type"] else {})}
             for it in cleaned_items
         ]
-        queued = ImportService.enqueue_batch_import(
+        queued = ImportService(session=session).enqueue_batch_import(
             records=records,
             target="sources",
-            session=session,
+            import_root=Config.get_import_dir(),
             prefix="batch_sources",
         )
+        session.commit()
         return jsonify(
             {
                 "success": True,

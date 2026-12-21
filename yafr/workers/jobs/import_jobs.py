@@ -13,9 +13,10 @@ from typing import Any, Dict
 from sqlalchemy.orm import Session
 from linkarchivetools.model.definitions import BackgroundJob
 from linkarchivetools.services.backgroundjobs import BackgroundJobService
+from linkarchivetools.services.dataimport import ImportService
 
+from yafr.config import Config
 from yafr.db.logging_repository import LoggingRepository
-from yafr.services.import_service import ImportService
 from yafr.workers.jobs.base import BaseJobHandler
 
 logger = logging.getLogger(__name__)
@@ -73,13 +74,16 @@ class ImportJobHandler(BaseJobHandler):
                     "error": err_msg,
                 }
 
+        import_service = ImportService(session=session)
+        resolved_root = import_root or Config.get_import_dir()
+
         try:
-            summary = ImportService.import_path(
+            summary = import_service.import_path(
                 path=raw_path,
                 target=target,
                 conflict_strategy=conflict_strategy,
-                session=session,
-                import_root=import_root,
+                import_root=resolved_root,
+                commit=True,
             )
         except Exception as err:
             err_msg = f"Import failed for '{raw_path}': {err}"
@@ -103,8 +107,8 @@ class ImportJobHandler(BaseJobHandler):
 
         if delete_after_import and files_processed > 0:
             try:
-                resolved = ImportService.resolve_import_path(
-                    raw_path, import_root=import_root
+                resolved = import_service.resolve_import_path(
+                    raw_path, import_root=resolved_root
                 )
                 if resolved.is_file():
                     resolved.unlink()

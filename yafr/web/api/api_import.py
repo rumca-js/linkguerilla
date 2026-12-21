@@ -10,12 +10,13 @@ import logging
 from flask import Blueprint, jsonify, request
 
 from linkarchivetools.services.backgroundjobs import BackgroundJobService
-from yafr.db import get_session
-from yafr.services.import_service import (
+from linkarchivetools.services.dataimport import (
     SUPPORTED_CONFLICT_STRATEGIES,
     SUPPORTED_IMPORT_TARGETS,
     ImportService,
 )
+from yafr.config import Config
+from yafr.db import get_session
 from yafr.services.job_service import JobService
 
 JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
@@ -31,8 +32,11 @@ def list_import_files():
     Lists JSON files and subdirectories available in the configured import directory.
     """
     try:
-        root = ImportService.get_import_root(create=True)
-        entries = ImportService.list_import_entries(import_root=root)
+        import_service = ImportService(session=get_session())
+        root = import_service.get_import_root(
+            import_root=Config.get_import_dir(), create=True
+        )
+        entries = import_service.list_import_entries(import_root=root)
         return jsonify(
             {
                 "ok": True,
@@ -59,7 +63,10 @@ def validate_import_path():
         return jsonify({"ok": False, "error": "'path' must be a string."}), 400
 
     try:
-        result = ImportService.validate_path(raw_path=raw_path)
+        import_service = ImportService(session=get_session())
+        result = import_service.validate_path(
+            raw_path=raw_path, import_root=Config.get_import_dir()
+        )
         return jsonify(result), 200
     except (ValueError, FileNotFoundError, PermissionError) as err:
         return jsonify({"ok": False, "error": str(err)}), 400
@@ -100,7 +107,10 @@ def enqueue_import_job():
         ), 400
 
     try:
-        info = ImportService.validate_path(raw_path=raw_path)
+        import_service = ImportService(session=get_session())
+        info = import_service.validate_path(
+            raw_path=raw_path, import_root=Config.get_import_dir()
+        )
     except (ValueError, FileNotFoundError, PermissionError) as err:
         return jsonify({"ok": False, "error": str(err)}), 400
     except Exception as err:
@@ -158,7 +168,10 @@ def delete_import_file():
         return jsonify({"ok": False, "error": "'path' is required."}), 400
 
     try:
-        result = ImportService.delete_import_file(raw_path=raw_path)
+        import_service = ImportService(session=get_session())
+        result = import_service.delete_import_file(
+            raw_path=raw_path, import_root=Config.get_import_dir()
+        )
         return jsonify(result), 200
     except (ValueError, FileNotFoundError, PermissionError) as err:
         return jsonify({"ok": False, "error": str(err)}), 400

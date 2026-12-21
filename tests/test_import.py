@@ -15,10 +15,10 @@ from unittest.mock import patch
 
 from linkarchivetools.model.definitions import BackgroundJob, LinkDataModel, ReadLater, SourcesTable
 from linkarchivetools.services.backgroundjobs import BackgroundJobService
+from linkarchivetools.services.dataimport import ImportService
 
 from yafr.app import create_app
 from yafr.db import close_session, get_session
-from yafr.services.import_service import ImportService
 from yafr.workers.jobs.import_jobs import ImportJobHandler
 
 JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
@@ -57,10 +57,11 @@ class TestImportFeature(unittest.TestCase):
         return target
 
     def test_resolve_import_path_blocks_traversal(self):
+        svc = ImportService(session=self.session)
         with self.assertRaises(ValueError):
-            ImportService.resolve_import_path("../outside.json")
+            svc.resolve_import_path("../outside.json", import_root=self.import_root)
         with self.assertRaises(ValueError):
-            ImportService.resolve_import_path("/etc/passwd")
+            svc.resolve_import_path("/etc/passwd", import_root=self.import_root)
 
     def test_list_import_entries_and_validate_path(self):
         self._write_json(
@@ -79,19 +80,20 @@ class TestImportFeature(unittest.TestCase):
         )
         (self.import_root / ".hidden.json").write_text("[]", encoding="utf-8")
 
-        entries = ImportService.list_import_entries()
+        svc = ImportService(session=self.session)
+        entries = svc.list_import_entries(import_root=self.import_root)
         names = [e["name"] for e in entries]
         self.assertIn("feeds", names)
         self.assertIn("links.json", names)
         self.assertNotIn(".hidden.json", names)
 
-        val_links = ImportService.validate_path("links.json")
+        val_links = svc.validate_path("links.json", import_root=self.import_root)
         self.assertTrue(val_links["ok"])
         self.assertFalse(val_links["is_dir"])
         self.assertEqual(val_links["file_count"], 1)
         self.assertEqual(val_links["detected_type"], "links")
 
-        val_sources = ImportService.validate_path("feeds")
+        val_sources = svc.validate_path("feeds", import_root=self.import_root)
         self.assertTrue(val_sources["ok"])
         self.assertTrue(val_sources["is_dir"])
         self.assertEqual(val_sources["file_count"], 1)
@@ -113,8 +115,12 @@ class TestImportFeature(unittest.TestCase):
             ],
         )
 
-        res1 = ImportService.import_path(
-            path="links.json", target="auto", session=self.session
+        svc = ImportService(session=self.session)
+        res1 = svc.import_path(
+            path="links.json",
+            target="auto",
+            import_root=self.import_root,
+            commit=True,
         )
         self.assertEqual(res1["imported"], 2)
         self.assertEqual(res1["skipped"], 0)
@@ -123,8 +129,11 @@ class TestImportFeature(unittest.TestCase):
         self.assertEqual(self.session.query(LinkDataModel).count(), 2)
 
         # Re-importing same file skips existing duplicates
-        res2 = ImportService.import_path(
-            path="links.json", target="links", session=self.session
+        res2 = svc.import_path(
+            path="links.json",
+            target="links",
+            import_root=self.import_root,
+            commit=True,
         )
         self.assertEqual(res2["imported"], 0)
         self.assertEqual(res2["skipped"], 2)
@@ -144,15 +153,22 @@ class TestImportFeature(unittest.TestCase):
             },
         )
 
-        res1 = ImportService.import_path(
-            path="sources.json", target="auto", session=self.session
+        svc = ImportService(session=self.session)
+        res1 = svc.import_path(
+            path="sources.json",
+            target="auto",
+            import_root=self.import_root,
+            commit=True,
         )
         self.assertEqual(res1["imported"], 1)
         self.assertEqual(res1["skipped"], 0)
         self.assertEqual(self.session.query(SourcesTable).count(), 1)
 
-        res2 = ImportService.import_path(
-            path="sources.json", target="sources", session=self.session
+        res2 = svc.import_path(
+            path="sources.json",
+            target="sources",
+            import_root=self.import_root,
+            commit=True,
         )
         self.assertEqual(res2["imported"], 0)
         self.assertEqual(res2["skipped"], 1)
@@ -250,18 +266,20 @@ class TestImportFeature(unittest.TestCase):
         self.assertIn("System", html)
 
     def test_enqueue_batch_import_unique_filenames(self):
-        r1 = ImportService.enqueue_batch_import(
+        svc = ImportService(session=self.session)
+        r1 = svc.enqueue_batch_import(
             records=[{"link": "https://example.com/u1"}],
             target="links",
-            session=self.session,
+            import_root=self.import_root,
             prefix="batch_links",
         )
-        r2 = ImportService.enqueue_batch_import(
+        r2 = svc.enqueue_batch_import(
             records=[{"link": "https://example.com/u2"}],
             target="links",
-            session=self.session,
+            import_root=self.import_root,
             prefix="batch_links",
         )
+        self.session.commit()
         self.assertNotEqual(r1["file"], r2["file"])
         self.assertTrue((self.import_root / r1["file"]).is_file())
         self.assertTrue((self.import_root / r2["file"]).is_file())
