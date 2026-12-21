@@ -262,6 +262,12 @@ class PreviewService:
             "entries": normalized_entries,
             "content_links": content_links,
             "social": social,
-            "matching_rules": rule_res.get("matching_rules", []),
-            "matching_block_entries": rule_res.get("matching_block_entries", []),
+            "matching_rules": [
+                {"id": r.id, "rule_name": r.rule_name, "block": bool(r.block)}
+                for r in policy_res.matching_rules
+            ],
+            "matching_block_entries": [
+                {"id": b.id, "url": b.url, "block_list_id": b.block_list_id}
+                for b in policy_res.matching_block_entries
+            ],
         }
