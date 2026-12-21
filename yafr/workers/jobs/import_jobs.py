@@ -1,7 +1,7 @@
 """
 Import Background Job Handler for YAFR.
 
-Handles JOB_IMPORT_FROM_FILES ('import-from-files'), delegating file/directory
+Handles JOB_IMPORT_DATA ('data-import'), delegating file/directory
 parsing and database persistence to ImportService and recording audit summaries
 in applogging.
 """
@@ -12,24 +12,25 @@ from typing import Any, Dict
 
 from sqlalchemy.orm import Session
 from linkarchivetools.model.definitions import BackgroundJob
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 
 from yafr.db.logging_repository import LoggingRepository
 from yafr.services.import_service import ImportService
-from yafr.services.job_service import JOB_IMPORT_FROM_FILES
 from yafr.workers.jobs.base import BaseJobHandler
 
 logger = logging.getLogger(__name__)
+JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 
 
 class ImportJobHandler(BaseJobHandler):
     """
-    Handler for JOB_IMPORT_FROM_FILES ('import-from-files').
+    Handler for JOB_IMPORT_DATA ('data-import').
 
     Reads target path from job.subject (relative to the configured import directory)
     and JSON options ('target', 'conflict_strategy') from job.args.
     """
 
-    job_types = (JOB_IMPORT_FROM_FILES, "JOB_IMPORT_FROM_FILES")
+    job_types = (JOB_IMPORT_DATA, "JOB_IMPORT_DATA", "import-from-files")
 
     def execute(self, job: BackgroundJob, session: Session) -> Dict[str, Any]:
         """

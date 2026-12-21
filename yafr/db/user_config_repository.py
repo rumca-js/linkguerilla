@@ -8,9 +8,9 @@ such as themes, display styles, alpha transparencies, and page sizes.
 import logging
 from typing import Any, Optional, Tuple
 from sqlalchemy.orm import Session
-from linkarchivetools.model.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from linkarchivetools.model.definitions import UserConfig
-from linkarchivetools.model.userconfig import UserConfigService as LinkUserConfigService
+from linkarchivetools.services.userconfig import UserConfigService as LinkUserConfigService
 from yafr.db.base_repository import BaseRepository
 
 logger = logging.getLogger(__name__)

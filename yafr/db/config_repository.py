@@ -9,7 +9,7 @@ import logging
 from typing import Optional, Tuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from linkarchivetools.model.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from linkarchivetools.model.definitions import ConfigurationEntry
 from yafr.config import Config
 from yafr.db.base_repository import BaseRepository

@@ -11,13 +11,16 @@ from typing import Any, Dict, Optional
 
 from flask import Blueprint, jsonify, request, send_file
 
-from linkarchivetools.model.dataexport import (
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
+from linkarchivetools.services.dataexport import (
     SUPPORTED_EXPORT_DATA_MODES,
     SUPPORTED_EXPORT_TYPES,
     DataExportService,
 )
 from yafr.db import DataExportRepository, get_session
-from yafr.services.job_service import JOB_DATA_EXPORT, JobService
+from yafr.services.job_service import JobService
+
+JOB_DATA_EXPORT = BackgroundJobService.JOB_DATA_EXPORT
 
 logger = logging.getLogger(__name__)
 

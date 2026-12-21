@@ -10,15 +10,16 @@ import logging
 from typing import Any, Dict
 
 from sqlalchemy.orm import Session
-from linkarchivetools.model.dataexport import DataExportService
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
+from linkarchivetools.services.dataexport import DataExportService
 from linkarchivetools.model.definitions import BackgroundJob
 
 from yafr.db.data_export_repository import DataExportRepository
 from yafr.db.logging_repository import LoggingRepository
-from yafr.services.job_service import JOB_DATA_EXPORT
 from yafr.workers.jobs.base import BaseJobHandler
 
 logger = logging.getLogger(__name__)
+JOB_DATA_EXPORT = BackgroundJobService.JOB_DATA_EXPORT
 
 
 class ExportJobHandler(BaseJobHandler):

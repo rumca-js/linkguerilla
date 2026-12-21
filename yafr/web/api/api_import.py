@@ -2,20 +2,23 @@
 RESTful JSON API endpoints for Data Import management.
 
 Provides endpoints to list files inside the configured import directory,
-validate candidate import paths, and enqueue JOB_IMPORT_FROM_FILES tasks.
+validate candidate import paths, and enqueue JOB_IMPORT_DATA tasks.
 """
 
 import json
 import logging
 from flask import Blueprint, jsonify, request
 
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db import get_session
 from yafr.services.import_service import (
     SUPPORTED_CONFLICT_STRATEGIES,
     SUPPORTED_IMPORT_TARGETS,
     ImportService,
 )
-from yafr.services.job_service import JOB_IMPORT_FROM_FILES, JobService
+from yafr.services.job_service import JobService
+
+JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +71,7 @@ def validate_import_path():
 @api_import_bp.route("/enqueue", methods=["POST"])
 def enqueue_import_job():
     """
-    Validates target path and options, then enqueues a JOB_IMPORT_FROM_FILES task.
+    Validates target path and options, then enqueues a JOB_IMPORT_DATA task.
     """
     payload = request.get_json(silent=True)
     if payload is None or not isinstance(payload, dict):
@@ -121,7 +124,7 @@ def enqueue_import_job():
         )
         session = get_session()
         job = JobService.create_job(
-            job=JOB_IMPORT_FROM_FILES,
+            job=JOB_IMPORT_DATA,
             subject=info["path"],
             args=args_json,
             priority=50,
@@ -131,7 +134,7 @@ def enqueue_import_job():
             {
                 "ok": True,
                 "job_id": job.id,
-                "job_type": JOB_IMPORT_FROM_FILES,
+                "job_type": JOB_IMPORT_DATA,
                 "path": info["path"],
                 "message": f"Import job #{job.id} enqueued for '{info['path']}'.",
             }
@@ -167,15 +170,15 @@ def delete_import_file():
 @api_import_bp.route("/jobs", methods=["GET"])
 def list_import_jobs():
     """
-    Lists active/queued and recent historical JOB_IMPORT_FROM_FILES jobs.
+    Lists active/queued and recent historical JOB_IMPORT_DATA jobs.
     """
     try:
         session = get_session()
         active = JobService.list_jobs(
-            job_type=JOB_IMPORT_FROM_FILES, limit=50, session=session
+            job_type=JOB_IMPORT_DATA, limit=50, session=session
         )
         history = JobService.list_history(
-            job_type=JOB_IMPORT_FROM_FILES, limit=20, session=session
+            job_type=JOB_IMPORT_DATA, limit=20, session=session
         )
         return jsonify(
             {

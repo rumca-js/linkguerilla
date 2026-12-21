@@ -236,10 +236,11 @@ def update_social_data(entry_id: int):
         if not entry:
             return api_response(success=False, error="Entry not found", status_code=404)
 
-        from yafr.services.job_service import JOB_LINK_DOWNLOAD_SOCIAL, JobService
+        from linkarchivetools.services.backgroundjobs import BackgroundJobService
+        from yafr.services.job_service import JobService
 
         job = JobService.create_job(
-            job=JOB_LINK_DOWNLOAD_SOCIAL,
+            job=BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL,
             subject=str(entry_id),
             session=session,
         )

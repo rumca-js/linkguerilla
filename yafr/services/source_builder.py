@@ -15,7 +15,7 @@ from linkarchivetools.model.definitions import (
     SourceOperationalData,
     SourcesTable,
 )
-from linkarchivetools.model.sources import Sources
+from linkarchivetools.services.sources import Sources
 from yafr.services.base_builder import BaseUrlBuilder
 
 logger = logging.getLogger(__name__)

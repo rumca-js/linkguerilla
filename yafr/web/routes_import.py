@@ -2,14 +2,17 @@
 Import routes and view controller for YAFR.
 
 Implements ImportView (/import) for browsing the dedicated import directory,
-validating target files/directories, and enqueueing JOB_IMPORT_FROM_FILES jobs.
+validating target files/directories, and enqueueing JOB_IMPORT_DATA jobs.
 """
 
 from flask import Blueprint, render_template
 
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db import get_session
 from yafr.services.import_service import ImportService
-from yafr.services.job_service import JOB_IMPORT_FROM_FILES, JobService
+from yafr.services.job_service import JobService
+
+JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 
 import_bp = Blueprint("import_view", __name__)
 
@@ -25,10 +28,10 @@ def import_view():
     import_entries = ImportService.list_import_entries(import_root=import_root)
     session = get_session()
     import_jobs = JobService.list_jobs(
-        job_type=JOB_IMPORT_FROM_FILES, limit=50, session=session
+        job_type=JOB_IMPORT_DATA, limit=50, session=session
     )
     import_history = JobService.list_history(
-        job_type=JOB_IMPORT_FROM_FILES, limit=20, session=session
+        job_type=JOB_IMPORT_DATA, limit=20, session=session
     )
     return render_template(
         "import/view.html",

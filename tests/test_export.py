@@ -20,10 +20,12 @@ from linkarchivetools.model.definitions import (
 
 from yafr.app import create_app
 from yafr.config import Config
-from linkarchivetools.model.dataexport import DataExportService
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
+from linkarchivetools.services.dataexport import DataExportService
 from yafr.db import DataExportRepository, close_session, get_session
-from yafr.services.job_service import JOB_DATA_EXPORT
 from yafr.workers.job_executor import JobExecutor
+
+JOB_DATA_EXPORT = BackgroundJobService.JOB_DATA_EXPORT
 from yafr.workers.jobs.export_jobs import ExportJobHandler
 from yafr.workers.jobs.registry import create_default_registry
 

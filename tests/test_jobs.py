@@ -246,6 +246,49 @@ class TestJobRepositoryAndService(unittest.TestCase):
         self.assertEqual(deleted, 1)
         self.assertEqual(self.repo.count_history(), 0)
 
+    def test_job_service_create_get_and_commit(self):
+        """Verifies JobService.create_job, get_job, duplicate fallback, and commit."""
+        created = JobService.create_job(
+            job="link-scan",
+            subject="https://example.com/new",
+            task="scan",
+            args='{"depth": 1}',
+            priority=2,
+            session=self.session,
+        )
+        self.assertIsNotNone(created)
+        self.assertIsInstance(created, BackgroundJob)
+
+        # Rollback should not undo committed creation
+        self.session.rollback()
+        fetched = JobService.get_job(created.id, session=self.session)
+        self.assertIsNotNone(fetched)
+        self.assertEqual(fetched.subject, "https://example.com/new")
+
+        # Duplicate with raise_on_duplicate=False returns existing BackgroundJob
+        dup = JobService.create_job(
+            job="link-scan",
+            subject="https://example.com/new",
+            task="scan",
+            args='{"depth": 1}',
+            session=self.session,
+        )
+        self.assertIsNotNone(dup)
+        self.assertEqual(dup.id, created.id)
+
+        # Duplicate with raise_on_duplicate=True raises ValueError
+        with self.assertRaises(ValueError):
+            JobService.create_job(
+                job="link-scan",
+                subject="https://example.com/new",
+                task="scan",
+                args='{"depth": 1}',
+                raise_on_duplicate=True,
+                session=self.session,
+            )
+
+        self.assertIsNone(JobService.get_job(999999, session=self.session))
+
 
 class TestJobWebRoutes(unittest.TestCase):
     """

@@ -474,13 +474,13 @@ i18n = ["Babel (>=2.7)"]
 
 [[package]]
 name = "linkarchivetools"
-version = "1.1.28"
+version = "1.1.29"
 description = "Link Archive Tools"
 optional = false
 python-versions = "<4.0,>=3.10"
 files = [
-    {file = "linkarchivetools-1.1.28-py3-none-any.whl", hash = "sha256:c3ee8e48c7c56edf993dba50e210ed51d081cfe541a957de3291e974f5ac8225"},
-    {file = "linkarchivetools-1.1.28.tar.gz", hash = "sha256:92f347588d07c08b928b37322bc33bb1edcb1fe18625d3f655bcb219f1e2f477"},
+    {file = "linkarchivetools-1.1.29-py3-none-any.whl", hash = "sha256:f0ec9e950197b9bee5163ad10b4c44203c763d8ed92100ef5f0b218de5e30e8a"},
+    {file = "linkarchivetools-1.1.29.tar.gz", hash = "sha256:a8b9dcc8e17193fcf5789c0dd900262b5409fd405c263dc5de6e3ed12730dae2"},
 ]
 
 [package.dependencies]
@@ -1328,13 +1328,13 @@ files = [
 
 [[package]]
 name = "ua-generator"
-version = "2.1.10"
+version = "2.1.11"
 description = "A random user-agent generator"
 optional = false
 python-versions = ">=3.9"
 files = [
-    {file = "ua_generator-2.1.10-py3-none-any.whl", hash = "sha256:7b89fa92ad10cff441d8be6af9eb29af1c4620242dd3be6ea294325fab36e4f3"},
-    {file = "ua_generator-2.1.10.tar.gz", hash = "sha256:1f6144b7dbe676e94768c29ef0adddef877f10603b8ddbdb83dd1c1f3e2365a7"},
+    {file = "ua_generator-2.1.11-py3-none-any.whl", hash = "sha256:773d6821b5b16624e080bb43a0256bb989aa4edfbd7456d9f8ce7d1be76143ff"},
+    {file = "ua_generator-2.1.11.tar.gz", hash = "sha256:a9d75c55da448ee691466ab1866edd4e72e07f823a152d4ca2d0498e68b0c5ce"},
 ]
 
 [[package]]
@@ -1408,4 +1408,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "1a2885380e2f7d0586001d6c79737f17aad8ac74e33458fbf8099f49aa52c3f3"
+content-hash = "b6d0a40021a5b1cb3c7d0cb7c8dba848225d3e2c59d1a4328cd39bcb548f4341"

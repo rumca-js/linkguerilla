@@ -747,7 +747,7 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
 
     def test_normalize_source_type_values(self):
         """Test normalize_source_type method normalizes various inputs to canonical types."""
-        from linkarchivetools.model.sources import Sources
+        from linkarchivetools.services.sources import Sources
         from yafr.services.source_service import SourceService
 
         self.assertEqual(
@@ -792,7 +792,7 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
 
     def test_fix_source_type_on_model_and_db(self):
         """Test fix_source_type updates source.source_type on the model instance and persists."""
-        from linkarchivetools.model.sources import Sources
+        from linkarchivetools.services.sources import Sources
         from yafr.services.source_service import SourceService
 
         source = self.repo.add_source(
@@ -812,7 +812,7 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
 
     def test_execute_fetch_fixes_lowercase_email_type_before_processing(self):
         """Verify _execute_fetch fixes 'email' to 'EMAIL' and routes to email fetch pipeline."""
-        from linkarchivetools.model.sources import Sources
+        from linkarchivetools.services.sources import Sources
         from yafr.services.source_service import SourceService
 
         source = self.repo.add_source(
@@ -834,7 +834,7 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
 
     def test_execute_fetch_fixes_unset_type_to_rss_before_processing(self):
         """Verify _execute_fetch fixes unset/None source_type to SOURCE_TYPE_RSS."""
-        from linkarchivetools.model.sources import Sources
+        from linkarchivetools.services.sources import Sources
         from yafr.services.source_service import SourceService
 
         source = self.repo.add_source(
@@ -855,7 +855,7 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
 
     def test_execute_fetch_fixes_lowercase_parse_type_before_processing(self):
         """Verify _execute_fetch fixes 'parse' to 'PARSE' and routes to parse fetch pipeline."""
-        from linkarchivetools.model.sources import Sources
+        from linkarchivetools.services.sources import Sources
         from yafr.services.source_service import SourceService
 
         source = self.repo.add_source(

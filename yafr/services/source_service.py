@@ -25,8 +25,9 @@ from linkarchivetools.model.definitions import (
     SourceOperationalData,
     SourcesTable,
 )
-from linkarchivetools.model.sources import Sources
+from linkarchivetools.services.sources import Sources
 from linkarchivetools.services.credentials import CredentialsService
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db.block_repository import BlockEntryRepository
 from yafr.db.config_repository import ConfigRepository
 from yafr.db.entry_repository import EntryRepository
@@ -36,9 +37,10 @@ from yafr.db.rules_repository import RulesRepository
 from yafr.db.session import get_session, session_scope
 from yafr.db.source_repository import DEFAULT_SOURCE_REFRESH_SECONDS, SourceRepository
 from yafr.services.entry_builder import EntryBuilder
-from yafr.services.job_service import JOB_LINK_UPDATE_DATA
 from yafr.services.source_builder import SourceBuilder
 from yafr.services.webtools_service import WebToolsWrapper
+
+JOB_LINK_UPDATE_DATA = BackgroundJobService.JOB_LINK_UPDATE_DATA
 
 logger = logging.getLogger(__name__)
 

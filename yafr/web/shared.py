@@ -5,7 +5,7 @@ Shared helpers, constants, and utilities for YAFR web views.
 import logging
 from typing import Any, Dict, Optional
 from flask import jsonify, Response
-from linkarchivetools.model.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.config import Config
 from yafr.db import ConfigRepository, JobRepository, SourceRepository, UserConfigRepository
 from yafr.db.source_repository import DEFAULT_SOURCE_REFRESH_SECONDS

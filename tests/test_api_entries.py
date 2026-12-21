@@ -173,11 +173,11 @@ class TestApiEntries(unittest.TestCase):
         self.assertIn("job_id", data)
 
         from linkarchivetools.model.definitions import BackgroundJob
-        from yafr.services.job_service import JOB_LINK_DOWNLOAD_SOCIAL
+        from linkarchivetools.services.backgroundjobs import BackgroundJobService
 
         job = self.session.get(BackgroundJob, data["job_id"])
         self.assertIsNotNone(job)
-        self.assertEqual(job.job, JOB_LINK_DOWNLOAD_SOCIAL)
+        self.assertEqual(job.job, BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL)
         self.assertEqual(job.subject, str(self.entry.id))
 
     def test_api_get_entry_jobs(self):
@@ -195,10 +195,10 @@ class TestApiEntries(unittest.TestCase):
             BackgroundJob,
             BackgroundJobHistory,
         )
-        from yafr.services.job_service import (
-            JOB_LINK_DOWNLOAD_SOCIAL,
-            JOB_LINK_UPDATE_DATA,
-        )
+        from linkarchivetools.services.backgroundjobs import BackgroundJobService
+
+        JOB_LINK_DOWNLOAD_SOCIAL = BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL
+        JOB_LINK_UPDATE_DATA = BackgroundJobService.JOB_LINK_UPDATE_DATA
 
         active_job = BackgroundJob(
             job=JOB_LINK_UPDATE_DATA,

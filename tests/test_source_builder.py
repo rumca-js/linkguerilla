@@ -11,7 +11,7 @@ from linkarchivetools.model.definitions import (
     SourceOperationalData,
     SourcesTable,
 )
-from linkarchivetools.model.sources import Sources
+from linkarchivetools.services.sources import Sources
 from yafr.app import create_app
 from yafr.db import (
     BlockEntryRepository,

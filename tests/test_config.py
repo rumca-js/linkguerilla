@@ -183,7 +183,7 @@ class TestConfigurationWebAndApi(unittest.TestCase):
 
     def test_configuration_view_uses_user_config_for_display_fields(self):
         """GET /configuration renders moved display options from UserConfig instead of ConfigurationEntry."""
-        from linkarchivetools.model.userconfig import UserConfigService
+        from linkarchivetools.services.userconfig import UserConfigService
 
         config = self.config_repo.get_config()
         config.display_style = "style-dark"
@@ -228,7 +228,7 @@ class TestConfigurationWebAndApi(unittest.TestCase):
 
     def test_post_configuration_updates_user_config_fields(self):
         """POST /configuration persists moved display fields to UserConfig."""
-        from linkarchivetools.model.userconfig import UserConfigService
+        from linkarchivetools.services.userconfig import UserConfigService
 
         res = self.client.post(
             "/configuration",
@@ -439,7 +439,7 @@ class TestInstanceConfigAndConsoleTitles(unittest.TestCase):
 
     def test_display_constants_match_linkarchivetools(self):
         """Verifies DISPLAY_TYPE and DISPLAY_STYLE in yafr.web.shared match linkarchivetools."""
-        from linkarchivetools.model.configurationentry import ConfigurationEntryService
+        from linkarchivetools.services.configurationentry import ConfigurationEntryService
         import yafr.web.shared as shared
 
         # Display Styles
@@ -554,7 +554,7 @@ class TestUserConfigServiceAndStartup(unittest.TestCase):
 
     def test_startup_initializes_default_user_and_yafr_defaults(self):
         """create_app() ensures default User and UserConfig exist with YAFR defaults."""
-        from linkarchivetools.model.userconfig import UserConfigService as LinkUserConfigService
+        from linkarchivetools.services.userconfig import UserConfigService as LinkUserConfigService
 
         user_config = LinkUserConfigService(self.session).get_default_config()
         self.assertIsNotNone(user_config)

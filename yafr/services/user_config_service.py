@@ -8,7 +8,7 @@ and pagination settings, applying UI presets, and ensuring the default user exis
 import logging
 from typing import Any, Dict, Optional
 from sqlalchemy.orm import Session
-from linkarchivetools.model.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from linkarchivetools.model.definitions import UserConfig
 from yafr.db.user_config_repository import UserConfigRepository
 

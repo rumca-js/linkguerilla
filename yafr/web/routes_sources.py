@@ -25,7 +25,7 @@ from linkarchivetools.model.definitions import (
     SourcesTable,
     User,
 )
-from linkarchivetools.model.sources import Sources
+from linkarchivetools.services.sources import Sources
 
 sources_bp = Blueprint("sources", __name__)
 

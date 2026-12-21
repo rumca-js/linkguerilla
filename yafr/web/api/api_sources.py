@@ -12,7 +12,7 @@ from yafr.services import SourceBuilder, SourceService
 from yafr.web.shared import api_response
 
 from webtoolkit.utils.emailreader import EmailReader
-from linkarchivetools.model.sources import Sources
+from linkarchivetools.services.sources import Sources
 
 logger = logging.getLogger(__name__)
 api_sources_bp = Blueprint("api_sources", __name__, url_prefix="/api/sources")

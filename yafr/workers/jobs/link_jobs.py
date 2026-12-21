@@ -10,17 +10,16 @@ from typing import Any, Dict, Optional
 from sqlalchemy.orm import Session
 
 from linkarchivetools.model.definitions import BackgroundJob, LinkDataModel
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from webtoolkit import SocialData, UrlLocation
 
 from yafr.db.entry_repository import EntryRepository
-from yafr.services.job_service import (
-    JOB_LINK_DOWNLOAD_SOCIAL,
-    JOB_LINK_UPDATE_DATA,
-)
 from yafr.services.webtools_service import WebToolsWrapper
 from yafr.workers.jobs.base import BaseJobHandler
 
 logger = logging.getLogger(__name__)
+JOB_LINK_DOWNLOAD_SOCIAL = BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL
+JOB_LINK_UPDATE_DATA = BackgroundJobService.JOB_LINK_UPDATE_DATA
 
 
 class LinkUpdateDataJobHandler(BaseJobHandler):

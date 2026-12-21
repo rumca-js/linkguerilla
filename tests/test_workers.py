@@ -31,7 +31,9 @@ from yafr.db import (
     get_session,
     init_db,
 )
-from yafr.services.job_service import JOB_LINK_DOWNLOAD_SOCIAL
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
+
+JOB_LINK_DOWNLOAD_SOCIAL = BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL
 from yafr.workers.job_executor import JobExecutor
 
 

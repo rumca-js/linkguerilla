@@ -1,7 +1,7 @@
 """
 Unit and integration tests for Data Import:
 - ImportService (path sandboxing, listing, validation, JSON links/sources import)
-- ImportJobHandler (JOB_IMPORT_FROM_FILES execution)
+- ImportJobHandler (JOB_IMPORT_DATA execution)
 - /api/import/* endpoints
 - /import ImportView route
 """
@@ -14,12 +14,14 @@ import unittest
 from unittest.mock import patch
 
 from linkarchivetools.model.definitions import BackgroundJob, LinkDataModel, ReadLater, SourcesTable
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 
 from yafr.app import create_app
 from yafr.db import close_session, get_session
 from yafr.services.import_service import ImportService
-from yafr.services.job_service import JOB_IMPORT_FROM_FILES
 from yafr.workers.jobs.import_jobs import ImportJobHandler
+
+JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 
 
 class TestImportFeature(unittest.TestCase):
@@ -161,7 +163,7 @@ class TestImportFeature(unittest.TestCase):
             [{"link": "https://example.com/job-link", "title": "Job Link"}],
         )
         job = BackgroundJob(
-            job=JOB_IMPORT_FROM_FILES,
+            job=JOB_IMPORT_DATA,
             subject="batch.json",
             args=json.dumps({"target": "links", "conflict_strategy": "skip"}),
             priority=50,
@@ -225,11 +227,11 @@ class TestImportFeature(unittest.TestCase):
         self.assertEqual(resp_enq.status_code, 200)
         data_enq = resp_enq.get_json()
         self.assertTrue(data_enq["ok"])
-        self.assertEqual(data_enq["job_type"], JOB_IMPORT_FROM_FILES)
+        self.assertEqual(data_enq["job_type"], JOB_IMPORT_DATA)
 
         jobs = self.session.query(BackgroundJob).all()
         self.assertEqual(len(jobs), 1)
-        self.assertEqual(jobs[0].job, JOB_IMPORT_FROM_FILES)
+        self.assertEqual(jobs[0].job, JOB_IMPORT_DATA)
         self.assertEqual(jobs[0].subject, "sample.json")
 
     def test_import_view_route(self):
@@ -282,7 +284,7 @@ class TestImportFeature(unittest.TestCase):
 
         job = self.session.get(BackgroundJob, data["job_id"])
         self.assertIsNotNone(job)
-        self.assertEqual(job.job, JOB_IMPORT_FROM_FILES)
+        self.assertEqual(job.job, JOB_IMPORT_DATA)
 
         result = ImportJobHandler().execute(job, self.session)
         self.assertTrue(result["success"])
@@ -311,7 +313,7 @@ class TestImportFeature(unittest.TestCase):
 
         job = self.session.get(BackgroundJob, payload["job_id"])
         self.assertIsNotNone(job)
-        self.assertEqual(job.job, JOB_IMPORT_FROM_FILES)
+        self.assertEqual(job.job, JOB_IMPORT_DATA)
 
         result = ImportJobHandler().execute(job, self.session)
         self.assertTrue(result["success"])

@@ -6,7 +6,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from linkarchivetools.model.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "data" / "table.db"

@@ -8,7 +8,7 @@ applying UI presets, and modifying display preferences.
 import logging
 from typing import Any, Dict, Optional, Tuple
 from sqlalchemy.orm import Session
-from linkarchivetools.model.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from linkarchivetools.model.definitions import ConfigurationEntry
 from yafr.db import ConfigRepository, get_session
 

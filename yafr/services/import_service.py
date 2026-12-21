@@ -16,13 +16,16 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import uuid
 
 from linkarchivetools.model.definitions import ReadLater
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from sqlalchemy.orm import Session
 
 from yafr.config import Config
 from yafr.db.session import get_session
 from yafr.services.entry_builder import EntryBuilder
-from yafr.services.job_service import JOB_IMPORT_FROM_FILES, JobService
+from yafr.services.job_service import JobService
 from yafr.services.source_builder import SourceBuilder
+
+JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 
 logger = logging.getLogger(__name__)
 
@@ -615,7 +618,7 @@ class ImportService:
     ) -> Dict[str, Any]:
         """
         Writes a collision-free JSON file inside the dedicated import directory
-        and enqueues JOB_IMPORT_FROM_FILES with delete_after_import=True.
+        and enqueues JOB_IMPORT_DATA with delete_after_import=True.
         """
         norm_target = (target or "auto").strip().lower()
         if norm_target not in SUPPORTED_IMPORT_TARGETS:
@@ -644,7 +647,7 @@ class ImportService:
             }
         )
         job = JobService.create_job(
-            job=JOB_IMPORT_FROM_FILES,
+            job=JOB_IMPORT_DATA,
             subject=filename,
             args=args_json,
             priority=50,
@@ -652,7 +655,7 @@ class ImportService:
         )
         return {
             "job_id": job.id,
-            "job_type": JOB_IMPORT_FROM_FILES,
+            "job_type": JOB_IMPORT_DATA,
             "file": filename,
             "count": len(records),
         }
