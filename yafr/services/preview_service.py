@@ -13,9 +13,9 @@ import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 from sqlalchemy.orm import Session
+from linkarchivetools.builders import EntryBuilder
 from linkarchivetools.services.linkpolicy import LinkPolicyService
 from yafr.db import get_session
-from yafr.services.entry_builder import EntryBuilder
 from yafr.services.webtools_service import WebToolsWrapper
 
 logger = logging.getLogger(__name__)

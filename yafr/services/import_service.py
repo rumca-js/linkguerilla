@@ -19,11 +19,10 @@ from linkarchivetools.model.definitions import ReadLater
 from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from sqlalchemy.orm import Session
 
+from linkarchivetools.builders import EntryBuilder, SourceBuilder
 from yafr.config import Config
 from yafr.db.session import get_session
-from yafr.services.entry_builder import EntryBuilder
 from yafr.services.job_service import JobService
-from yafr.services.source_builder import SourceBuilder
 
 JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 

@@ -36,8 +36,7 @@ from yafr.db.logging_repository import LoggingRepository
 from yafr.db.rules_repository import RulesRepository
 from yafr.db.session import get_session, session_scope
 from yafr.db.source_repository import DEFAULT_SOURCE_REFRESH_SECONDS, SourceRepository
-from yafr.services.entry_builder import EntryBuilder
-from yafr.services.source_builder import SourceBuilder
+from linkarchivetools.builders import EntryBuilder, SourceBuilder
 from yafr.services.webtools_service import WebToolsWrapper
 
 JOB_LINK_UPDATE_DATA = BackgroundJobService.JOB_LINK_UPDATE_DATA

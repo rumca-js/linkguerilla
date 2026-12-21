@@ -9,9 +9,9 @@ import logging
 import re
 from flask import Blueprint, request
 import webtoolkit
+from linkarchivetools.builders import EntryBuilder
 from linkarchivetools.model.definitions import ReadLater
 from yafr.db import EntryRepository, HistoryRepository, get_session
-from yafr.services.entry_builder import EntryBuilder
 from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)

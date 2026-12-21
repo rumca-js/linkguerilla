@@ -7,8 +7,9 @@ batch deletion, batch refresh, progress status tracking, and IMAP connection tes
 
 import logging
 from flask import Blueprint, jsonify, request
+from linkarchivetools.builders import SourceBuilder
 from yafr.db import JobRepository, SourceRepository, get_session
-from yafr.services import SourceBuilder, SourceService
+from yafr.services import SourceService
 from yafr.web.shared import api_response
 
 from webtoolkit.utils.emailreader import EmailReader

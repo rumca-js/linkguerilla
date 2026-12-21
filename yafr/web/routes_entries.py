@@ -19,7 +19,7 @@ from yafr.db import (
     get_session,
 )
 from yafr.search import FilterRegistry, SearchParser, SearchQueryBuilder
-from yafr.services.entry_builder import EntryBuilder
+from linkarchivetools.builders import EntryBuilder
 
 logger = logging.getLogger(__name__)
 entries_bp = Blueprint("entries", __name__)

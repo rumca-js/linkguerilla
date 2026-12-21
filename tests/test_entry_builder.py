@@ -26,7 +26,7 @@ from yafr.db import (
     close_session,
     get_session,
 )
-from yafr.services.entry_builder import EntryBuilder, EntryLinkBuilder
+from linkarchivetools.builders import EntryBuilder, EntryLinkBuilder
 from yafr.services.source_service import SourceService
 from webtoolkit.response import PageResponseObject
 

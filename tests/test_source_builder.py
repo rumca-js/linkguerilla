@@ -21,7 +21,7 @@ from yafr.db import (
     close_session,
     get_session,
 )
-from yafr.services.source_builder import SourceBuilder
+from linkarchivetools.builders import SourceBuilder
 
 
 class TestSourceBuilder(unittest.TestCase):

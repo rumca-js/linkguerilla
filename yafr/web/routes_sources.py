@@ -16,7 +16,7 @@ from yafr.db.source_repository import (
     _outdated_condition,
 )
 from yafr.search import SOURCE_FILTERS, SearchParser, SourceSearchQueryBuilder
-from yafr.services.source_builder import SourceBuilder
+from linkarchivetools.builders import SourceBuilder
 
 from linkarchivetools.model.definitions import (
     Credentials,

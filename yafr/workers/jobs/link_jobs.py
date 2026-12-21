@@ -202,7 +202,7 @@ class LinkUpdateDataJobHandler(BaseJobHandler):
 
             # Check if link is acceptable using EntryRules and BlockRules; if blocked, remove it
             try:
-                from yafr.services.entry_builder import EntryBuilder
+                from linkarchivetools.builders import EntryBuilder
                 from yafr.db.block_repository import BlockEntryRepository
 
                 builder = EntryBuilder(session=session)
