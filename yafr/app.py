@@ -5,9 +5,10 @@ Flask application factory for YAFR.
 import logging
 from flask import Flask, jsonify, render_template, request
 from sqlalchemy.exc import SQLAlchemyError
+from linkarchivetools.services.userconfig import UserConfigService
 from yafr.config import Config
-from yafr.db import close_session, init_db, setup_app_logging
-from yafr.services import ConfigService, UserConfigService
+from yafr.db import close_session, get_session, init_db, setup_app_logging
+from yafr.services import ConfigService
 from yafr.web import register_blueprints
 
 logger = logging.getLogger(__name__)
@@ -38,7 +39,12 @@ def create_app(config_object=None) -> Flask:
     try:
         init_db(db_path)
         ConfigService.get_config_model()
-        UserConfigService.ensure_default_config()
+        uc_session = get_session()
+        uc_svc = UserConfigService(session=uc_session)
+        uc = uc_svc.get_default_config()
+        if not uc.display_style and not uc.display_type:
+            uc_svc.reset_defaults()
+        uc_session.commit()
     except Exception as err:
         logger.error("Failed to initialize database at %s: %s", db_path, err)
     finally:

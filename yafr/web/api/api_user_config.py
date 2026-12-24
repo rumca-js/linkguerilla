@@ -7,8 +7,8 @@ settings stored in the userconfig table.
 
 import logging
 from flask import Blueprint, jsonify, request
+from linkarchivetools.services.userconfig import UserConfigService
 from yafr.db import get_session
-from yafr.services import UserConfigService
 from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ def get_user_config():
     """
     try:
         session = get_session()
-        data = UserConfigService.get_config_dict(session=session)
+        data = UserConfigService(session=session).to_dict()
         return jsonify({"success": True, "user_config": data})
     except Exception as err:
         logger.error("Failed to fetch user configuration: %s", err)
@@ -49,9 +49,10 @@ def update_style():
             )
 
         session = get_session()
-        user_config = UserConfigService.set_display_style(
-            display_style, session=session
+        user_config = UserConfigService(session=session).set_display_style(
+            display_style
         )
+        session.commit()
         return jsonify({"success": True, "display_style": user_config.display_style})
     except ValueError as val_err:
         return api_response(success=False, error=str(val_err), status_code=400)
@@ -77,7 +78,8 @@ def update_display_type():
             )
 
         session = get_session()
-        user_config = UserConfigService.set_display_type(display_type, session=session)
+        user_config = UserConfigService(session=session).set_display_type(display_type)
+        session.commit()
         return jsonify({"success": True, "display_type": user_config.display_type})
     except ValueError as val_err:
         return api_response(success=False, error=str(val_err), status_code=400)
@@ -103,7 +105,8 @@ def apply_preset():
             )
 
         session = get_session()
-        user_config = UserConfigService.apply_preset(preset_name, session=session)
+        user_config = UserConfigService(session=session).apply_preset(preset_name)
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -134,7 +137,8 @@ def update_user_config():
             )
 
         session = get_session()
-        user_config = UserConfigService.update_config(payload, session=session)
+        user_config = UserConfigService(session=session).update(payload)
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -155,7 +159,8 @@ def reset_user_config():
     """
     try:
         session = get_session()
-        UserConfigService.reset_defaults(session=session)
+        UserConfigService(session=session).reset_defaults()
+        session.commit()
         return jsonify(
             {
                 "success": True,

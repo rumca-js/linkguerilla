@@ -568,21 +568,24 @@ class TestUserConfigServiceAndStartup(unittest.TestCase):
 
     def test_user_config_service_presets_and_reset(self):
         """UserConfigService applies presets and resets to YAFR defaults."""
-        from yafr.services import UserConfigService
+        from linkarchivetools.services.userconfig import UserConfigService
 
-        uc = UserConfigService.apply_preset("search-engine", session=self.session)
+        svc = UserConfigService(session=self.session)
+        uc = svc.apply_preset("search-engine")
+        self.session.commit()
         self.assertEqual(uc.display_type, "search-engine")
         self.assertFalse(uc.show_icons)
         self.assertTrue(uc.small_icons)
 
-        uc = UserConfigService.update_config(
-            {"display_style": "style-light", "links_per_page": "75"},
-            session=self.session,
+        uc = svc.update(
+            {"display_style": "style-light", "links_per_page": "75"}
         )
+        self.session.commit()
         self.assertEqual(uc.display_style, "style-light")
         self.assertEqual(uc.links_per_page, 75)
 
-        uc = UserConfigService.reset_defaults(session=self.session)
+        uc = svc.reset_defaults()
+        self.session.commit()
         self.assertEqual(uc.display_style, "style-dark")
         self.assertEqual(uc.display_type, "gallery")
         self.assertEqual(uc.links_per_page, 25)
@@ -590,17 +593,17 @@ class TestUserConfigServiceAndStartup(unittest.TestCase):
 
     def test_base_entries_and_sources_read_from_user_config(self):
         """base.html, /entries, and /sources render theme, alphas, and layout from UserConfig."""
-        from yafr.services import UserConfigService
+        from linkarchivetools.services.userconfig import UserConfigService
 
-        UserConfigService.update_config(
+        UserConfigService(session=self.session).update(
             {
                 "display_style": "style-light",
                 "display_type": "compact",
                 "entries_visit_alpha": 0.77,
                 "entries_dead_alpha": 0.33,
-            },
-            session=self.session,
+            }
         )
+        self.session.commit()
         client = self.app.test_client()
 
         res_entries = client.get("/entries")

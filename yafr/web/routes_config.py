@@ -8,9 +8,10 @@ alpha transparencies, quotas, limits, crawler rules, and quick UI presets.
 import logging
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from linkarchivetools.services.searchview import SearchViewService
+from linkarchivetools.services.userconfig import UserConfigService
 from yafr.db import get_session
 from yafr.db.user_config_repository import USER_CONFIG_FIELDS
-from yafr.services import ConfigService, UserConfigService
+from yafr.services import ConfigService
 from yafr.web.shared import (
     CONFIGURATION_GALLERY,
     CONFIGURATION_NEWS,
@@ -67,7 +68,7 @@ def configuration_view():
     """
     session = get_session()
     config = ConfigService.get_config_model(session=session)
-    user_config = UserConfigService.get_config_model(session=session)
+    user_config = UserConfigService(session=session).get_default_config()
     search_views = SearchViewService(session=session).list_views()
 
     presets = [
@@ -130,7 +131,8 @@ def update_configuration():
         if config_payload:
             ConfigService.update_config(config_payload, session=session)
         if user_payload:
-            UserConfigService.update_config(user_payload, session=session)
+            UserConfigService(session=session).update(user_payload)
+            session.commit()
         flash("Configuration updated successfully.", "success")
     except Exception as err:
         logger.error("Failed to save configuration from form: %s", err)
