@@ -7,11 +7,11 @@ alpha transparencies, quotas, limits, crawler rules, and quick UI presets.
 
 import logging
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from linkarchivetools.services.searchview import SearchViewService
 from linkarchivetools.services.userconfig import UserConfigService
 from yafr.db import get_session
 from yafr.db.user_config_repository import USER_CONFIG_FIELDS
-from yafr.services import ConfigService
 from yafr.web.shared import (
     CONFIGURATION_GALLERY,
     CONFIGURATION_NEWS,
@@ -67,7 +67,7 @@ def configuration_view():
     appearance options, limits, alphas, presets, and search views management.
     """
     session = get_session()
-    config = ConfigService.get_config_model(session=session)
+    config = ConfigurationEntryService(session=session).get()
     user_config = UserConfigService(session=session).get_default_config()
     search_views = SearchViewService(session=session).list_views()
 
@@ -129,7 +129,8 @@ def update_configuration():
             k: v for k, v in update_payload.items() if k not in USER_CONFIG_FIELDS
         }
         if config_payload:
-            ConfigService.update_config(config_payload, session=session)
+            ConfigurationEntryService(session=session).update(config_payload)
+            session.commit()
         if user_payload:
             UserConfigService(session=session).update(user_payload)
             session.commit()

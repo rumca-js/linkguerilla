@@ -5,15 +5,15 @@ and enable_* feature flag toggles (enable_background_jobs, enable_crawling, enab
 
 import json
 import unittest
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.app import create_app
 from yafr.db import ConfigRepository, close_session, get_session
-from yafr.services import ConfigService
 from yafr.workers.job_executor import JobExecutor
 
 
 class TestConfigurationFeatures(unittest.TestCase):
     """
-    Test suite for enable_* feature toggles in ConfigService and ConfigRepository.
+    Test suite for enable_* feature toggles in ConfigurationEntryService and ConfigRepository.
     """
 
     def setUp(self):
@@ -32,7 +32,7 @@ class TestConfigurationFeatures(unittest.TestCase):
 
     def test_default_feature_flags(self):
         """Verifies default values for enable_* flags."""
-        features = ConfigService.get_feature_flags(session=self.session)
+        features = ConfigurationEntryService(session=self.session).get_feature_flags()
         self.assertIn("enable_background_jobs", features)
         self.assertIn("enable_crawling", features)
         self.assertIn("enable_social_data", features)
@@ -42,18 +42,17 @@ class TestConfigurationFeatures(unittest.TestCase):
 
     def test_set_feature_flag_explicit(self):
         """Verifies setting feature flag to specific boolean values."""
-        canonical, state = ConfigService.set_feature_flag(
-            "enable_crawling", enabled=True, session=self.session
-        )
+        svc = ConfigurationEntryService(session=self.session)
+        canonical, state = svc.set_feature_flag("enable_crawling", enabled=True)
+        self.session.commit()
         self.assertEqual(canonical, "enable_crawling")
         self.assertTrue(state)
 
         config = self.config_repo.get_config()
         self.assertTrue(config.enable_crawling)
 
-        canonical, state = ConfigService.set_feature_flag(
-            "crawling", enabled=False, session=self.session
-        )
+        canonical, state = svc.set_feature_flag("crawling", enabled=False)
+        self.session.commit()
         self.assertEqual(canonical, "enable_crawling")
         self.assertFalse(state)
 
@@ -62,25 +61,28 @@ class TestConfigurationFeatures(unittest.TestCase):
 
     def test_set_feature_flag_toggle(self):
         """Verifies toggling feature flag when enabled argument is omitted."""
+        svc = ConfigurationEntryService(session=self.session)
         config = self.config_repo.get_config()
         initial_bg = config.enable_background_jobs
 
-        canonical, new_state = ConfigService.set_feature_flag(
-            "background-jobs", enabled=None, session=self.session
-        )
+        canonical, new_state = svc.set_feature_flag("background-jobs", enabled=None)
+        self.session.commit()
         self.assertEqual(canonical, "enable_background_jobs")
         self.assertEqual(new_state, not initial_bg)
 
         # Toggle again
-        _, toggled_back = ConfigService.set_feature_flag(
-            "enable_background_jobs", enabled=None, session=self.session
+        _, toggled_back = svc.set_feature_flag(
+            "enable_background_jobs", enabled=None
         )
+        self.session.commit()
         self.assertEqual(toggled_back, initial_bg)
 
     def test_unknown_feature_flag_raises_error(self):
         """Verifies that setting an unknown feature flag raises ValueError."""
         with self.assertRaises(ValueError):
-            ConfigService.set_feature_flag("non_existent_feature", session=self.session)
+            ConfigurationEntryService(session=self.session).set_feature_flag(
+                "non_existent_feature"
+            )
 
 
 class TestConfigurationWebAndApi(unittest.TestCase):

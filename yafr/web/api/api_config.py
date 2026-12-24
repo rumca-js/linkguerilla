@@ -7,8 +7,10 @@ display styles, display types, alphas, presets, and general configuration settin
 
 import logging
 from flask import Blueprint, jsonify, request
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
+from yafr.config import Config
 from yafr.db import get_session
-from yafr.services import ConfigService, WebToolsWrapper
+from yafr.services import WebToolsWrapper
 from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)
@@ -23,7 +25,7 @@ def get_config():
     """
     try:
         session = get_session()
-        config_data = ConfigService.get_config_dict(session=session)
+        config_data = ConfigurationEntryService(session=session).to_dict()
         return jsonify({"success": True, "config": config_data})
     except Exception as err:
         logger.error("Failed to fetch configuration: %s", err)
@@ -45,7 +47,8 @@ def update_config():
             )
 
         session = get_session()
-        ConfigService.update_config(payload, session=session)
+        ConfigurationEntryService(session=session).update(payload)
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -64,7 +67,15 @@ def reset_config():
     """
     try:
         session = get_session()
-        ConfigService.reset_defaults(session=session)
+        ConfigurationEntryService(session=session).reset_defaults(
+            defaults={
+                **ConfigurationEntryService.DEFAULT_CONFIGURATION,
+                "instance_title": Config.INSTANCE_TITLE,
+                "instance_description": Config.INSTANCE_DESCRIPTION,
+                "data_export_path": str(Config.get_export_dir()),
+            }
+        )
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -84,7 +95,7 @@ def get_features():
     """
     try:
         session = get_session()
-        features = ConfigService.get_feature_flags(session=session)
+        features = ConfigurationEntryService(session=session).get_feature_flags()
         return jsonify({"success": True, "features": features})
     except Exception as err:
         logger.error("Failed to fetch feature flags: %s", err)
@@ -103,7 +114,7 @@ def manage_feature(feature_name: str):
             canonical = feature_name.lower().replace("-", "_")
             if not canonical.startswith("enable_"):
                 canonical = f"enable_{canonical}"
-            features = ConfigService.get_feature_flags(session=session)
+            features = ConfigurationEntryService(session=session).get_feature_flags()
             if canonical not in features:
                 return api_response(
                     success=False,
@@ -120,9 +131,10 @@ def manage_feature(feature_name: str):
         if enabled_val is not None and isinstance(enabled_val, str):
             enabled_val = enabled_val.lower() in ("true", "1", "yes", "on")
 
-        canonical, new_state = ConfigService.set_feature_flag(
-            feature_name, enabled=enabled_val, session=session
-        )
+        canonical, new_state = ConfigurationEntryService(
+            session=session
+        ).set_feature_flag(feature_name, enabled=enabled_val)
+        session.commit()
         return jsonify(
             {
                 "success": True,
