@@ -10,7 +10,6 @@ from flask import Blueprint, render_template
 from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from linkarchivetools.services.dataexport import DataExportService
 from yafr.db import DataExportRepository, get_session
-from yafr.services.job_service import JobService
 
 JOB_DATA_EXPORT = BackgroundJobService.JOB_DATA_EXPORT
 
@@ -25,12 +24,9 @@ def export_view():
     export_root = export_service.get_export_root(create=True)
     export_entries = export_service.list_export_entries(export_root=export_root)
     export_configs = DataExportRepository(session).list_all()
-    export_jobs = JobService.list_jobs(
-        job_type=JOB_DATA_EXPORT, limit=50, session=session
-    )
-    export_history = JobService.list_history(
-        job_type=JOB_DATA_EXPORT, limit=20, session=session
-    )
+    job_svc = BackgroundJobService(session=session)
+    export_jobs = job_svc.list_jobs(job_type=JOB_DATA_EXPORT, limit=50)
+    export_history = job_svc.list_history(job_type=JOB_DATA_EXPORT, limit=20)
     return render_template(
         "export/view.html",
         export_root=str(export_root),

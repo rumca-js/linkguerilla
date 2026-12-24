@@ -207,16 +207,24 @@ def update_data(entry_id: int):
         if not entry:
             return api_response(success=False, error="Entry not found", status_code=404)
 
-        from yafr.services.job_service import JobService
+        from linkarchivetools.services.backgroundjobs import BackgroundJobService
 
-        job = JobService.create_job(
-            job="link-update-data",
+        job_svc = BackgroundJobService(session=session)
+        job_id = job_svc.create_single_job(
+            job_name=BackgroundJobService.JOB_LINK_UPDATE_DATA,
             subject=str(entry_id),
-            session=session,
         )
+        if job_id is not None:
+            session.commit()
+        else:
+            existing = job_svc.find_job(
+                job=BackgroundJobService.JOB_LINK_UPDATE_DATA,
+                subject=str(entry_id),
+            )
+            job_id = existing.id if existing else None
         return api_response(
             success=True,
-            data={"entry_id": entry_id, "job_id": job.id},
+            data={"entry_id": entry_id, "job_id": job_id},
             message="Link update queued.",
         )
     except Exception as err:
@@ -238,16 +246,23 @@ def update_social_data(entry_id: int):
             return api_response(success=False, error="Entry not found", status_code=404)
 
         from linkarchivetools.services.backgroundjobs import BackgroundJobService
-        from yafr.services.job_service import JobService
 
-        job = JobService.create_job(
-            job=BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL,
+        job_svc = BackgroundJobService(session=session)
+        job_id = job_svc.create_single_job(
+            job_name=BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL,
             subject=str(entry_id),
-            session=session,
         )
+        if job_id is not None:
+            session.commit()
+        else:
+            existing = job_svc.find_job(
+                job=BackgroundJobService.JOB_LINK_DOWNLOAD_SOCIAL,
+                subject=str(entry_id),
+            )
+            job_id = existing.id if existing else None
         return api_response(
             success=True,
-            data={"entry_id": entry_id, "job_id": job.id},
+            data={"entry_id": entry_id, "job_id": job_id},
             message="Social data download queued.",
         )
     except Exception as err:
@@ -270,9 +285,9 @@ def get_entry_jobs(entry_id: int):
     if entry.link:
         subjects.append(entry.link)
 
-    from yafr.services.job_service import JobService
+    from linkarchivetools.services.backgroundjobs import BackgroundJobService
 
-    raw = JobService.get_jobs_for_subjects(subjects=subjects, session=session)
+    raw = BackgroundJobService(session=session).get_jobs_for_subjects(subjects=subjects)
     active = [
         {
             "id": j.id,

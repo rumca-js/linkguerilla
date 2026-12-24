@@ -18,7 +18,6 @@ from linkarchivetools.services.dataexport import (
     DataExportService,
 )
 from yafr.db import DataExportRepository, get_session
-from yafr.services.job_service import JobService
 
 JOB_DATA_EXPORT = BackgroundJobService.JOB_DATA_EXPORT
 
@@ -251,13 +250,22 @@ def enqueue_export_jobs():
             )
 
     created_jobs = []
+    job_svc = BackgroundJobService(session=session)
+    any_created = False
     for cfg in targets:
-        job = JobService.create_job(
-            job=JOB_DATA_EXPORT,
+        job_id = job_svc.create_single_job(
+            job_name=JOB_DATA_EXPORT,
             subject=str(cfg.id),
             priority=50,
-            session=session,
         )
+        if job_id is not None:
+            any_created = True
+            job = job_svc.get(job_id)
+        else:
+            job = job_svc.find_job(
+                job=JOB_DATA_EXPORT,
+                subject=str(cfg.id),
+            )
         created_jobs.append(
             {
                 "id": job.id,
@@ -265,6 +273,8 @@ def enqueue_export_jobs():
                 "subject": job.subject,
             }
         )
+    if any_created:
+        session.commit()
 
     return (
         jsonify(

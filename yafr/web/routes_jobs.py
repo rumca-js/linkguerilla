@@ -7,8 +7,8 @@ background task jobs in the backgroundjob SQLite table.
 
 import math
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db import get_session
-from yafr.services import JobService
 
 jobs_bp = Blueprint("jobs", __name__)
 
@@ -67,31 +67,30 @@ def jobs_list():
     type_filter = None if active_type == "all" else active_type
 
     session = get_session()
+    job_svc = BackgroundJobService(session=session)
 
-    total_results = JobService.count_jobs(
+    total_results = job_svc.count_jobs(
         enabled=enabled_filter,
         has_errors=has_errors_filter,
         job_type=type_filter,
-        session=session,
     )
     total_pages = (
         max(1, math.ceil(total_results / per_page)) if total_results > 0 else 1
     )
 
     offset = (page - 1) * per_page
-    jobs = JobService.list_jobs(
+    jobs = job_svc.list_jobs(
         enabled=enabled_filter,
         order_by=order_by,
         limit=per_page,
         offset=offset,
         has_errors=has_errors_filter,
         job_type=type_filter,
-        session=session,
     )
 
-    distinct_job_types = JobService.get_job_types(session=session)
-    error_jobs_count = JobService.count_error_jobs(session=session)
-    total_jobs_in_db = JobService.count_jobs(session=session)
+    distinct_job_types = job_svc.get_job_types()
+    error_jobs_count = job_svc.count_error_jobs()
+    total_jobs_in_db = job_svc.count_jobs()
 
     return render_template(
         "jobs/list.html",
@@ -117,7 +116,8 @@ def jobs_clear_all():
     Clears all background jobs and redirects to JobsView.
     """
     session = get_session()
-    deleted_count = JobService.clear_all_jobs(session=session)
+    deleted_count = BackgroundJobService(session=session).clear_all_jobs()
+    session.commit()
     flash(f"Successfully cleared all {deleted_count} jobs from the queue.", "success")
     return redirect(url_for("jobs.jobs_list"))
 
@@ -128,7 +128,8 @@ def jobs_clear_errors():
     Clears all erroneous background jobs (errors > 0) and redirects to JobsView.
     """
     session = get_session()
-    deleted_count = JobService.clear_error_jobs(session=session)
+    deleted_count = BackgroundJobService(session=session).clear_error_jobs()
+    session.commit()
     flash(
         f"Successfully cleared {deleted_count} erroneous jobs from the queue.",
         "success",
@@ -154,26 +155,23 @@ def jobs_history():
     type_filter = None if active_type == "all" else active_type
 
     session = get_session()
+    job_svc = BackgroundJobService(session=session)
 
-    total_results = JobService.count_history(
-        job_type=type_filter,
-        session=session,
-    )
+    total_results = job_svc.count_history(job_type=type_filter)
     total_pages = (
         max(1, math.ceil(total_results / per_page)) if total_results > 0 else 1
     )
 
     offset = (page - 1) * per_page
-    history = JobService.list_history(
+    history = job_svc.list_history(
         order_by=order_by,
         limit=per_page,
         offset=offset,
         job_type=type_filter,
-        session=session,
     )
 
-    distinct_job_types = JobService.get_history_job_types(session=session)
-    total_history_in_db = JobService.count_history(session=session)
+    distinct_job_types = job_svc.get_history_job_types()
+    total_history_in_db = job_svc.count_history()
 
     return render_template(
         "jobs/history.html",
@@ -196,6 +194,7 @@ def jobs_history_clear():
     Clears all background job history records and redirects to JobHistoryView.
     """
     session = get_session()
-    deleted_count = JobService.clear_history(session=session)
+    deleted_count = BackgroundJobService(session=session).clear_history()
+    session.commit()
     flash(f"Successfully cleared {deleted_count} history records.", "success")
     return redirect(url_for("jobs.jobs_history"))

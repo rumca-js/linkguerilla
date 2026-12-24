@@ -11,7 +11,6 @@ from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from linkarchivetools.services.dataimport import ImportService
 from yafr.config import Config
 from yafr.db import get_session
-from yafr.services.job_service import JobService
 
 JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 
@@ -31,12 +30,9 @@ def import_view():
         import_root=Config.get_import_dir(), create=True
     )
     import_entries = import_service.list_import_entries(import_root=import_root)
-    import_jobs = JobService.list_jobs(
-        job_type=JOB_IMPORT_DATA, limit=50, session=session
-    )
-    import_history = JobService.list_history(
-        job_type=JOB_IMPORT_DATA, limit=20, session=session
-    )
+    job_svc = BackgroundJobService(session=session)
+    import_jobs = job_svc.list_jobs(job_type=JOB_IMPORT_DATA, limit=50)
+    import_history = job_svc.list_history(job_type=JOB_IMPORT_DATA, limit=20)
     return render_template(
         "import/view.html",
         import_root=str(import_root),

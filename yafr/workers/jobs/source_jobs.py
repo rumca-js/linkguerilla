@@ -8,13 +8,14 @@ import logging
 from typing import Any, Dict, Optional
 from sqlalchemy.orm import Session
 from linkarchivetools.model.definitions import BackgroundJob, SourcesTable
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db.source_repository import SourceRepository
 from yafr.services.source_service import SourceService
 from yafr.workers.jobs.base import BaseJobHandler
 
 logger = logging.getLogger(__name__)
 
-JOB_PROCESS_SOURCE = "process-source"
+JOB_PROCESS_SOURCE = BackgroundJobService.JOB_PROCESS_SOURCE
 
 
 class ProcessSourceJobHandler(BaseJobHandler):

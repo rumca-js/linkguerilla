@@ -8,8 +8,8 @@ pausing, resuming, deleting, and batch-managing background jobs.
 import json
 import logging
 from flask import Blueprint, jsonify, request
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db import get_session
-from yafr.services import JobService
 from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)
@@ -42,20 +42,19 @@ def list_jobs_api():
         type_filter = None if active_type == "all" else active_type
 
         session = get_session()
-        total = JobService.count_jobs(
+        job_svc = BackgroundJobService(session=session)
+        total = job_svc.count_jobs(
             enabled=enabled_filter,
             has_errors=has_errors_filter,
             job_type=type_filter,
-            session=session,
         )
-        jobs = JobService.list_jobs(
+        jobs = job_svc.list_jobs(
             enabled=enabled_filter,
             order_by=order_by,
             limit=limit,
             offset=offset,
             has_errors=has_errors_filter,
             job_type=type_filter,
-            session=session,
         )
 
         return api_response(
@@ -129,12 +128,12 @@ def create_job():
             enabled = bool(raw_enabled)
 
         session = get_session()
-        existing = JobService.find_job(
+        job_svc = BackgroundJobService(session=session)
+        existing = job_svc.find_job(
             job=job,
             subject=subject,
             task=task,
             args=args,
-            session=session,
         )
         if existing:
             return (
@@ -148,22 +147,23 @@ def create_job():
                 409,
             )
 
-        created_job = JobService.create_job(
-            job=job,
+        job_id = job_svc.create_single_job(
+            job_name=job,
             subject=subject,
             task=task,
-            args=args,
+            args=args or "",
             priority=priority,
             enabled=enabled,
-            session=session,
+            raise_on_duplicate=True,
         )
+        session.commit()
 
         return (
             jsonify(
                 {
                     "success": True,
-                    "job_id": created_job.id,
-                    "message": f"Job #{created_job.id} created successfully.",
+                    "job_id": job_id,
+                    "message": f"Job #{job_id} created successfully.",
                 }
             ),
             201,
@@ -180,15 +180,17 @@ def pause_job(job_id: int):
     """
     try:
         session = get_session()
-        job = JobService.get_job(job_id, session=session)
+        job_svc = BackgroundJobService(session=session)
+        job = job_svc.get(job_id)
         if not job:
             return api_response(success=False, error="Job not found", status_code=404)
 
-        success = JobService.pause_job(job_id, session=session)
+        success = job_svc.pause_job(job_id)
         if not success:
             return api_response(
                 success=False, error="Failed to pause job", status_code=500
             )
+        session.commit()
 
         return jsonify({"success": True, "job_id": job_id, "enabled": False})
     except Exception as err:
@@ -203,15 +205,17 @@ def resume_job(job_id: int):
     """
     try:
         session = get_session()
-        job = JobService.get_job(job_id, session=session)
+        job_svc = BackgroundJobService(session=session)
+        job = job_svc.get(job_id)
         if not job:
             return api_response(success=False, error="Job not found", status_code=404)
 
-        success = JobService.resume_job(job_id, session=session)
+        success = job_svc.resume_job(job_id)
         if not success:
             return api_response(
                 success=False, error="Failed to resume job", status_code=500
             )
+        session.commit()
 
         return jsonify({"success": True, "job_id": job_id, "enabled": True})
     except Exception as err:
@@ -226,15 +230,17 @@ def delete_job(job_id: int):
     """
     try:
         session = get_session()
-        job = JobService.get_job(job_id, session=session)
+        job_svc = BackgroundJobService(session=session)
+        job = job_svc.get(job_id)
         if not job:
             return api_response(success=False, error="Job not found", status_code=404)
 
-        success = JobService.delete_job(job_id, session=session)
+        success = job_svc.delete_job(job_id)
         if not success:
             return api_response(
                 success=False, error="Failed to delete job", status_code=500
             )
+        session.commit()
 
         return jsonify({"success": True, "deleted_job_id": job_id})
     except Exception as err:
@@ -268,9 +274,10 @@ def batch_action():
             )
 
         session = get_session()
-        affected_count = JobService.batch_action(
-            job_ids, action=action, session=session
+        affected_count = BackgroundJobService(session=session).batch_action(
+            job_ids, action=action
         )
+        session.commit()
 
         return jsonify(
             {
@@ -292,7 +299,8 @@ def clear_all_jobs():
     """
     try:
         session = get_session()
-        deleted_count = JobService.clear_all_jobs(session=session)
+        deleted_count = BackgroundJobService(session=session).clear_all_jobs()
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -312,7 +320,8 @@ def clear_error_jobs():
     """
     try:
         session = get_session()
-        deleted_count = JobService.clear_error_jobs(session=session)
+        deleted_count = BackgroundJobService(session=session).clear_error_jobs()
+        session.commit()
         return jsonify(
             {
                 "success": True,
@@ -340,16 +349,13 @@ def list_history_api():
         type_filter = None if active_type == "all" else active_type
 
         session = get_session()
-        total = JobService.count_history(
-            job_type=type_filter,
-            session=session,
-        )
-        history = JobService.list_history(
+        job_svc = BackgroundJobService(session=session)
+        total = job_svc.count_history(job_type=type_filter)
+        history = job_svc.list_history(
             order_by=order_by,
             limit=limit,
             offset=offset,
             job_type=type_filter,
-            session=session,
         )
 
         return api_response(
@@ -385,7 +391,8 @@ def clear_history_api():
     """
     try:
         session = get_session()
-        deleted_count = JobService.clear_history(session=session)
+        deleted_count = BackgroundJobService(session=session).clear_history()
+        session.commit()
         return jsonify(
             {
                 "success": True,

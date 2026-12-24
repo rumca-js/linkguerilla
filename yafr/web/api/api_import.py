@@ -17,7 +17,6 @@ from linkarchivetools.services.dataimport import (
 )
 from yafr.config import Config
 from yafr.db import get_session
-from yafr.services.job_service import JobService
 
 JOB_IMPORT_DATA = BackgroundJobService.JOB_IMPORT_DATA
 
@@ -133,20 +132,29 @@ def enqueue_import_job():
             }
         )
         session = get_session()
-        job = JobService.create_job(
-            job=JOB_IMPORT_DATA,
+        job_svc = BackgroundJobService(session=session)
+        job_id = job_svc.create_single_job(
+            job_name=JOB_IMPORT_DATA,
             subject=info["path"],
             args=args_json,
             priority=50,
-            session=session,
         )
+        if job_id is not None:
+            session.commit()
+        else:
+            existing = job_svc.find_job(
+                job=JOB_IMPORT_DATA,
+                subject=info["path"],
+                args=args_json,
+            )
+            job_id = existing.id if existing else None
         return jsonify(
             {
                 "ok": True,
-                "job_id": job.id,
+                "job_id": job_id,
                 "job_type": JOB_IMPORT_DATA,
                 "path": info["path"],
-                "message": f"Import job #{job.id} enqueued for '{info['path']}'.",
+                "message": f"Import job #{job_id} enqueued for '{info['path']}'.",
             }
         ), 200
     except Exception as err:
@@ -187,12 +195,9 @@ def list_import_jobs():
     """
     try:
         session = get_session()
-        active = JobService.list_jobs(
-            job_type=JOB_IMPORT_DATA, limit=50, session=session
-        )
-        history = JobService.list_history(
-            job_type=JOB_IMPORT_DATA, limit=20, session=session
-        )
+        job_svc = BackgroundJobService(session=session)
+        active = job_svc.list_jobs(job_type=JOB_IMPORT_DATA, limit=50)
+        history = job_svc.list_history(job_type=JOB_IMPORT_DATA, limit=20)
         return jsonify(
             {
                 "ok": True,

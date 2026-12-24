@@ -15,6 +15,7 @@ from linkarchivetools.model.definitions import (
     LinkDataModel,
     SearchHistory,
 )
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db.config_repository import ConfigRepository
 from yafr.db.entry_repository import EntryRepository
 from yafr.db.history_repository import HistoryRepository
@@ -22,7 +23,7 @@ from yafr.workers.jobs.base import BaseJobHandler
 
 logger = logging.getLogger(__name__)
 
-JOB_CLEANUP = "cleanup"
+JOB_CLEANUP = BackgroundJobService.JOB_CLEANUP
 
 
 class CleanupJobHandler(BaseJobHandler):

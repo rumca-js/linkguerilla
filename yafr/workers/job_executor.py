@@ -448,7 +448,7 @@ class JobExecutor:
         existing = (
             sess.execute(
                 select(BackgroundJob.subject).where(
-                    BackgroundJob.job.in_(("process-source", "JOB_PROCESS_SOURCE")),
+                    BackgroundJob.job.in_((JOB_PROCESS_SOURCE, "JOB_PROCESS_SOURCE")),
                     BackgroundJob.enabled == True,
                 )
             )
@@ -466,7 +466,7 @@ class JobExecutor:
 
         src = outdated[0]
         bg_job = BackgroundJob(
-            job="process-source",
+            job=JOB_PROCESS_SOURCE,
             subject=str(src.id),
             task="",
             args="",
@@ -511,7 +511,7 @@ class JobExecutor:
         existing_subjects = set(
             sess.execute(
                 select(BackgroundJob.subject).where(
-                    BackgroundJob.job.in_(("link-update-data", "JOB_LINK_UPDATE_DATA")),
+                    BackgroundJob.job.in_((JOB_LINK_UPDATE_DATA, "JOB_LINK_UPDATE_DATA")),
                     BackgroundJob.enabled == True,
                 )
             )

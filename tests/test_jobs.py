@@ -6,18 +6,18 @@ from datetime import datetime, timedelta, timezone
 import json
 import unittest
 from linkarchivetools.model.definitions import BackgroundJob
+from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.app import create_app
 from yafr.db import (
     JobRepository,
     close_session,
     get_session,
 )
-from yafr.services import JobService
 
 
 class TestJobRepositoryAndService(unittest.TestCase):
     """
-    Test suite for JobRepository and JobService operations.
+    Test suite for JobRepository and BackgroundJobService operations.
     """
 
     def setUp(self):
@@ -127,19 +127,17 @@ class TestJobRepositoryAndService(unittest.TestCase):
         self.assertEqual(deleted, 2)
         self.assertEqual(self.repo.count_jobs(), 1)
 
-    def test_job_service_batch_action(self):
-        """Verifies JobService.batch_action wrapper."""
-        affected = JobService.batch_action(
-            [self.j1.id], action="pause", session=self.session
-        )
+    def test_background_job_service_batch_action(self):
+        """Verifies BackgroundJobService.batch_action."""
+        svc = BackgroundJobService(session=self.session)
+        affected = svc.batch_action([self.j1.id], action="pause")
+        self.session.commit()
         self.assertEqual(affected, 1)
-        job = JobService.get_job(self.j1.id, session=self.session)
+        job = svc.get(self.j1.id)
         self.assertFalse(job.enabled)
 
         with self.assertRaises(ValueError):
-            JobService.batch_action(
-                [self.j1.id], action="invalid-action", session=self.session
-            )
+            svc.batch_action([self.j1.id], action="invalid-action")
 
     def test_clear_error_jobs_and_all_jobs(self):
         """Verifies clearing erroneous jobs and clearing all jobs."""
@@ -159,14 +157,17 @@ class TestJobRepositoryAndService(unittest.TestCase):
         self.assertEqual(self.repo.count_jobs(), 0)
 
     def test_service_clear_jobs(self):
-        """Verifies JobService.clear_error_jobs and clear_all_jobs."""
-        self.assertEqual(JobService.count_error_jobs(session=self.session), 1)
-        deleted_errors = JobService.clear_error_jobs(session=self.session)
+        """Verifies BackgroundJobService.clear_error_jobs and clear_all_jobs."""
+        svc = BackgroundJobService(session=self.session)
+        self.assertEqual(svc.count_error_jobs(), 1)
+        deleted_errors = svc.clear_error_jobs()
+        self.session.commit()
         self.assertEqual(deleted_errors, 1)
 
-        deleted_all = JobService.clear_all_jobs(session=self.session)
+        deleted_all = svc.clear_all_jobs()
+        self.session.commit()
         self.assertEqual(deleted_all, 2)
-        self.assertEqual(JobService.count_jobs(session=self.session), 0)
+        self.assertEqual(svc.count_jobs(), 0)
 
     def test_duplicate_job_prevention(self):
         """Verifies that an identical second job is not added to the queue."""
@@ -232,62 +233,62 @@ class TestJobRepositoryAndService(unittest.TestCase):
         types = self.repo.get_distinct_history_job_types()
         self.assertIn("process-source", types)
 
-        # JobService wrapper
-        svc_history = JobService.list_history(session=self.session)
+        # BackgroundJobService
+        svc = BackgroundJobService(session=self.session)
+        svc_history = svc.list_history()
         self.assertEqual(len(svc_history), 2)
-        self.assertEqual(JobService.count_history(session=self.session), 2)
+        self.assertEqual(svc.count_history(), 2)
 
     def test_clear_history(self):
         """Verifies clearing all job history records."""
         self.repo.complete_job(self.j1.id)
         self.assertEqual(self.repo.count_history(), 1)
 
-        deleted = JobService.clear_history(session=self.session)
+        deleted = BackgroundJobService(session=self.session).clear_history()
+        self.session.commit()
         self.assertEqual(deleted, 1)
         self.assertEqual(self.repo.count_history(), 0)
 
-    def test_job_service_create_get_and_commit(self):
-        """Verifies JobService.create_job, get_job, duplicate fallback, and commit."""
-        created = JobService.create_job(
-            job="link-scan",
+    def test_background_job_service_create_get_and_commit(self):
+        """Verifies BackgroundJobService.create_single_job, get, duplicate handling, and commit."""
+        svc = BackgroundJobService(session=self.session)
+        created_id = svc.create_single_job(
+            job_name="link-scan",
             subject="https://example.com/new",
             task="scan",
             args='{"depth": 1}',
             priority=2,
-            session=self.session,
         )
-        self.assertIsNotNone(created)
-        self.assertIsInstance(created, BackgroundJob)
+        self.assertIsNotNone(created_id)
+        self.session.commit()
 
         # Rollback should not undo committed creation
         self.session.rollback()
-        fetched = JobService.get_job(created.id, session=self.session)
+        fetched = svc.get(created_id)
         self.assertIsNotNone(fetched)
+        self.assertIsInstance(fetched, BackgroundJob)
         self.assertEqual(fetched.subject, "https://example.com/new")
 
-        # Duplicate with raise_on_duplicate=False returns existing BackgroundJob
-        dup = JobService.create_job(
-            job="link-scan",
+        # Duplicate with raise_on_duplicate=False returns None
+        dup_id = svc.create_single_job(
+            job_name="link-scan",
             subject="https://example.com/new",
             task="scan",
             args='{"depth": 1}',
-            session=self.session,
         )
-        self.assertIsNotNone(dup)
-        self.assertEqual(dup.id, created.id)
+        self.assertIsNone(dup_id)
 
         # Duplicate with raise_on_duplicate=True raises ValueError
         with self.assertRaises(ValueError):
-            JobService.create_job(
-                job="link-scan",
+            svc.create_single_job(
+                job_name="link-scan",
                 subject="https://example.com/new",
                 task="scan",
                 args='{"depth": 1}',
                 raise_on_duplicate=True,
-                session=self.session,
             )
 
-        self.assertIsNone(JobService.get_job(999999, session=self.session))
+        self.assertIsNone(svc.get(999999))
 
 
 class TestJobWebRoutes(unittest.TestCase):
