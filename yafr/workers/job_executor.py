@@ -79,10 +79,10 @@ class JobExecutor:
 
     def fix_database_schema(self, reapply_defaults: bool = True) -> Dict[str, Any]:
         """
-        Executes DatabaseService.fix_all_tables to reconcile SQLite schema
+        Executes SchemaService.fix_all_tables to reconcile SQLite schema
         and fix eventual missing columns, obsolete columns, and default constraints.
         """
-        from yafr.services.database_service import DatabaseService
+        from linkarchivetools.services.schema import SchemaService
 
         sess = self._get_session()
         engine = None
@@ -92,7 +92,7 @@ class JobExecutor:
             except Exception:
                 engine = None
 
-        return DatabaseService.fix_all_tables(
+        return SchemaService.fix_all_tables(
             reapply_defaults=reapply_defaults, engine=engine
         )
 

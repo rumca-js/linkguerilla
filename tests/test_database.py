@@ -17,6 +17,7 @@ from linkarchivetools.model.definitions import (
     SearchHistory,
     SocialData,
 )
+from linkarchivetools.services.database import DatabaseService
 from yafr.app import create_app
 from yafr.db import (
     ConfigRepository,
@@ -26,7 +27,7 @@ from yafr.db import (
     get_session,
     init_db,
 )
-from yafr.services import DatabaseService
+from yafr.web.api.api_database import replace_database_from_url
 
 
 class TestDatabaseService(unittest.TestCase):
@@ -65,7 +66,7 @@ class TestDatabaseService(unittest.TestCase):
 
     def test_get_database_info(self):
         """Verifies database info dictionary structure and row counts."""
-        info = DatabaseService.get_database_info(session=self.session)
+        info = DatabaseService(session=self.session).get_database_info()
         self.assertIn("database_name", info)
         self.assertIn("database_type", info)
         self.assertIn("database_file", info)
@@ -82,64 +83,76 @@ class TestDatabaseService(unittest.TestCase):
 
     def test_update_database_name(self):
         """Verifies changing instance display title."""
-        updated = DatabaseService.update_database_name(
-            "My Custom Feed Archive", session=self.session
-        )
+        svc = DatabaseService(session=self.session)
+        updated = svc.update_database_name("My Custom Feed Archive")
+        self.session.commit()
         self.assertEqual(updated, "My Custom Feed Archive")
 
-        info = DatabaseService.get_database_info(session=self.session)
+        info = svc.get_database_info()
         self.assertEqual(info["database_name"], "My Custom Feed Archive")
 
         # Empty name raises ValueError
         with self.assertRaises(ValueError):
-            DatabaseService.update_database_name("   ", session=self.session)
+            svc.update_database_name("   ")
 
     def test_clear_search_history(self):
         """Verifies clearing user search queries."""
-        deleted = DatabaseService.clear_search_history(session=self.session)
+        svc = DatabaseService(session=self.session)
+        deleted = svc.clear_search_history()
+        self.session.commit()
         self.assertEqual(deleted, 2)
-        info = DatabaseService.get_database_info(session=self.session)
+        info = svc.get_database_info()
         self.assertEqual(info["tables"]["searchhistory"], 0)
 
     def test_clear_visited_entries(self):
         """Verifies clearing user visit records."""
-        deleted = DatabaseService.clear_visited_entries(session=self.session)
+        svc = DatabaseService(session=self.session)
+        deleted = svc.clear_visited_entries()
+        self.session.commit()
         self.assertEqual(deleted, 1)
-        info = DatabaseService.get_database_info(session=self.session)
+        info = svc.get_database_info()
         self.assertEqual(info["tables"]["entryvisithistory"], 0)
 
     def test_clear_read_later(self):
         """Verifies clearing read later queue."""
-        deleted = DatabaseService.clear_read_later(session=self.session)
+        svc = DatabaseService(session=self.session)
+        deleted = svc.clear_read_later()
+        self.session.commit()
         self.assertEqual(deleted, 1)
-        info = DatabaseService.get_database_info(session=self.session)
+        info = svc.get_database_info()
         self.assertEqual(info["tables"]["readlater"], 0)
 
     def test_clear_social_data(self):
         """Verifies clearing cached social metrics."""
-        deleted = DatabaseService.clear_social_data(session=self.session)
+        svc = DatabaseService(session=self.session)
+        deleted = svc.clear_social_data()
+        self.session.commit()
         self.assertEqual(deleted, 1)
-        info = DatabaseService.get_database_info(session=self.session)
+        info = svc.get_database_info()
         self.assertEqual(info["tables"]["socialdata"], 0)
 
     def test_clear_sources(self):
         """Verifies clearing sources and operational data."""
-        deleted_counts = DatabaseService.clear_sources(session=self.session)
+        svc = DatabaseService(session=self.session)
+        deleted_counts = svc.clear_sources()
+        self.session.commit()
         self.assertIsInstance(deleted_counts, dict)
-        info = DatabaseService.get_database_info(session=self.session)
+        info = svc.get_database_info()
         self.assertEqual(info["tables"]["sourcedatamodel"], 0)
 
     def test_clear_links(self):
         """Verifies clearing link entries and all dependent tables."""
-        info_before = DatabaseService.get_database_info(session=self.session)
+        svc = DatabaseService(session=self.session)
+        info_before = svc.get_database_info()
         self.assertGreaterEqual(info_before["tables"]["linkdatamodel"], 1)
 
-        deleted_counts = DatabaseService.clear_links(session=self.session)
+        deleted_counts = svc.clear_links()
+        self.session.commit()
         self.assertIsInstance(deleted_counts, dict)
         self.assertIn("linkdatamodel", deleted_counts)
         self.assertGreaterEqual(deleted_counts["linkdatamodel"], 1)
 
-        info_after = DatabaseService.get_database_info(session=self.session)
+        info_after = svc.get_database_info()
         self.assertEqual(info_after["tables"]["linkdatamodel"], 0)
         self.assertEqual(info_after["tables"]["socialdata"], 0)
         self.assertEqual(info_after["tables"]["readlater"], 0)
@@ -148,10 +161,10 @@ class TestDatabaseService(unittest.TestCase):
     def test_replace_database_validation(self):
         """Verifies URL scheme validation and error handling."""
         with self.assertRaises(ValueError):
-            DatabaseService.replace_database_from_url("ftp://example.com/db.sqlite")
+            replace_database_from_url("ftp://example.com/db.sqlite")
 
         with self.assertRaises(ValueError):
-            DatabaseService.replace_database_from_url("not-a-url")
+            replace_database_from_url("not-a-url")
 
 
 class TestDatabaseWebRoutes(unittest.TestCase):
