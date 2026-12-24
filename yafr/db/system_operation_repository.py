@@ -137,10 +137,11 @@ class SystemOperationRepository(BaseRepository[SystemOperation]):
 
         enable_background_jobs = True
         try:
-            from yafr.db.config_repository import ConfigRepository
+            from linkarchivetools.services.configurationentry import (
+                ConfigurationEntryService,
+            )
 
-            config_repo = ConfigRepository(self.session)
-            cfg = config_repo.get_config()
+            cfg = ConfigurationEntryService(session=self.session).get()
             enable_background_jobs = bool(cfg.enable_background_jobs)
         except Exception as cfg_err:
             logger.debug(

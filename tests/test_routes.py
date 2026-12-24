@@ -3,9 +3,9 @@ Integration tests for YAFR web routes and search views.
 """
 
 import unittest
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.app import create_app
 from yafr.db import (
-    ConfigRepository,
     EntryRepository,
     HistoryRepository,
     close_session,
@@ -64,7 +64,8 @@ class TestEntryRoutes(unittest.TestCase):
         """The initial search page offers configured gateways in a collapsed section."""
         from yafr.db import GatewayRepository
 
-        ConfigRepository(self.session).update_config(enable_gateways=True)
+        ConfigurationEntryService(self.session).update({"enable_gateways": True})
+        self.session.commit()
         GatewayRepository(self.session).add_gateway(
             "https://example-search.test", "search-engine", title="Example Search"
         )
@@ -83,7 +84,8 @@ class TestEntryRoutes(unittest.TestCase):
         """Gateway links are only shown on the empty search page when enabled."""
         from yafr.db import GatewayRepository
 
-        ConfigRepository(self.session).update_config(enable_gateways=False)
+        ConfigurationEntryService(self.session).update({"enable_gateways": False})
+        self.session.commit()
         GatewayRepository(self.session).add_gateway(
             "https://example-search.test", "search-engine", title="Example Search"
         )
@@ -91,16 +93,19 @@ class TestEntryRoutes(unittest.TestCase):
         disabled_html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("Browse gateways", disabled_html)
 
-        ConfigRepository(self.session).update_config(enable_gateways=True)
+        ConfigurationEntryService(self.session).update({"enable_gateways": True})
+        self.session.commit()
         searched_html = self.client.get("/?q=Python").get_data(as_text=True)
         self.assertNotIn("Browse gateways", searched_html)
 
     def test_search_view_custom_visit_alpha(self):
         """Custom entries_visit_alpha in UserConfig is rendered into page CSS root."""
-        from yafr.db import UserConfigRepository
+        from linkarchivetools.services.userconfig import UserConfigService
 
-        user_config_repo = UserConfigRepository(self.session)
-        user_config_repo.update_config(entries_visit_alpha=0.25, entries_dead_alpha=0.15)
+        UserConfigService(self.session).update(
+            {"entries_visit_alpha": 0.25, "entries_dead_alpha": 0.15}
+        )
+        self.session.commit()
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
@@ -336,10 +341,10 @@ class TestEntryRoutes(unittest.TestCase):
 
     def test_show_icons_disabled_via_configurationentry(self):
         """When userconfig.show_icons is False, thumbnails and icon table cells are suppressed."""
-        from yafr.db import UserConfigRepository
+        from linkarchivetools.services.userconfig import UserConfigService
 
-        user_config_repo = UserConfigRepository(self.session)
-        user_config_repo.update_config(show_icons=False)
+        UserConfigService(self.session).update({"show_icons": False})
+        self.session.commit()
 
         # 1. Gallery
         res_gallery = self.client.get("/?q=Python&display=gallery")

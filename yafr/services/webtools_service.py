@@ -124,11 +124,12 @@ class WebToolsWrapper:
         """
         # 1. Attempt database lookup
         try:
-            from yafr.db.config_repository import ConfigRepository
+            from linkarchivetools.services.configurationentry import (
+                ConfigurationEntryService,
+            )
 
             if session is not None:
-                repo = ConfigRepository(session=session)
-                config = repo.get_config()
+                config = ConfigurationEntryService(session=session).get()
                 if config and config.remote_webtools_server_location:
                     loc = config.remote_webtools_server_location.strip()
                     if loc:
@@ -137,8 +138,7 @@ class WebToolsWrapper:
                 from yafr.db.session import session_scope
 
                 with session_scope() as scoped_session:
-                    repo = ConfigRepository(session=scoped_session)
-                    config = repo.get_config()
+                    config = ConfigurationEntryService(session=scoped_session).get()
                     if config and config.remote_webtools_server_location:
                         loc = config.remote_webtools_server_location.strip()
                         if loc:

@@ -22,7 +22,7 @@ from linkarchivetools.model.definitions import (
     Gateway,
     LinkDataModel,
 )
-from yafr.db.config_repository import ConfigRepository
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db.data_export_repository import DataExportRepository
 from yafr.db.gateway_repository import GatewayRepository
 from yafr.db.job_repository import JobRepository
@@ -99,7 +99,7 @@ class JobExecutor:
     def initialize_gateways(self, session: Optional[Session] = None) -> bool:
         """Seed gateways at worker startup when enabled and currently empty."""
         sess = self._get_session(session)
-        config = ConfigRepository(sess).get_config()
+        config = ConfigurationEntryService(session=sess).get()
         if not config.enable_gateways:
             return False
 
@@ -330,7 +330,7 @@ class JobExecutor:
         Checks if any enabled source is outdated (past its fetch_period) and refreshes it.
         """
         source_repo = SourceRepository(session)
-        config = ConfigRepository(session).get_config()
+        config = ConfigurationEntryService(session=session).get()
         default_period = int(
             config.sources_refresh_period or DEFAULT_SOURCE_REFRESH_SECONDS
         )
@@ -366,8 +366,7 @@ class JobExecutor:
         Checks for the oldest entry by date_update_last exceeding days_to_check_std_entries
         and refreshes its metadata, updating date_update_last to 'now'.
         """
-        config_repo = ConfigRepository(session)
-        config = config_repo.get_config()
+        config = ConfigurationEntryService(session=session).get()
         limit = config.number_of_update_entries
         if limit is not None and limit <= 0:
             return None
@@ -439,7 +438,7 @@ class JobExecutor:
         """
         sess = self._get_session(session)
         source_repo = SourceRepository(sess)
-        config = ConfigRepository(sess).get_config()
+        config = ConfigurationEntryService(session=sess).get()
         default_period = int(
             config.sources_refresh_period or DEFAULT_SOURCE_REFRESH_SECONDS
         )
@@ -497,9 +496,8 @@ class JobExecutor:
         :return: Count of newly enqueued entry update jobs
         """
         sess = self._get_session(session)
-        config_repo = ConfigRepository(sess)
         job_repo = JobRepository(sess)
-        config = config_repo.get_config()
+        config = ConfigurationEntryService(session=sess).get()
 
         max_entries = config.number_of_update_entries
         if max_entries is None:
@@ -589,8 +587,7 @@ class JobExecutor:
         """
         sess = self._get_session(session)
 
-        config_repo = ConfigRepository(sess)
-        config = config_repo.get_config()
+        config = ConfigurationEntryService(session=sess).get()
         has_retention = (config.days_to_remove_links or 0) > 0 or (
             config.days_to_remove_stale_entries or 0
         ) > 0
@@ -814,8 +811,7 @@ class JobExecutor:
             except Exception as hb_err:
                 logger.debug("Failed to record worker heartbeat: %s", hb_err)
 
-            config_repo = ConfigRepository(self._get_session())
-            config = config_repo.get_config()
+            config = ConfigurationEntryService(session=self._get_session()).get()
             if not config.enable_background_jobs:
                 # Release session before sleeping so the identity map doesn't
                 # accumulate stale objects while the worker is effectively idle.

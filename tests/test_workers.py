@@ -19,9 +19,9 @@ from linkarchivetools.model.definitions import (
     SourcesTable,
 )
 from yafr.app import create_app
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db import (
     BlockEntryRepository,
-    ConfigRepository,
     EntryRepository,
     HistoryRepository,
     JobRepository,
@@ -55,7 +55,7 @@ class TestJobExecutor(unittest.TestCase):
         self.source_repo = SourceRepository(self.session)
         self.entry_repo = EntryRepository(self.session)
         self.history_repo = HistoryRepository(self.session)
-        self.config_repo = ConfigRepository(self.session)
+        self.config_repo = ConfigurationEntryService(session=self.session)
         self.rules_repo = RulesRepository(self.session)
         self.block_repo = BlockEntryRepository(self.session)
 
@@ -67,12 +67,14 @@ class TestJobExecutor(unittest.TestCase):
         from linkarchivetools.model.definitions import Gateway
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
-        self.config_repo.update_config(enable_gateways=False)
+        self.config_repo.update({"enable_gateways": False})
+        self.session.commit()
 
         self.assertFalse(executor.initialize_gateways())
         self.assertEqual(self.session.query(Gateway).count(), 0)
 
-        self.config_repo.update_config(enable_gateways=True)
+        self.config_repo.update({"enable_gateways": True})
+        self.session.commit()
         self.assertTrue(executor.initialize_gateways())
         self.assertGreater(self.session.query(Gateway).count(), 0)
 
@@ -84,7 +86,8 @@ class TestJobExecutor(unittest.TestCase):
         from yafr.db.gateway_repository import GatewayRepository
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
-        self.config_repo.update_config(enable_gateways=True)
+        self.config_repo.update({"enable_gateways": True})
+        self.session.commit()
         gateway_repo = GatewayRepository(self.session)
         gateway_repo.add_gateway("https://custom.example", "other")
 
@@ -737,7 +740,7 @@ class TestJobExecutor(unittest.TestCase):
         self.session.commit()
 
         # Set number_of_update_entries = 2 in config
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.number_of_update_entries = 2
         self.session.commit()
 
@@ -794,7 +797,7 @@ class TestJobExecutor(unittest.TestCase):
         self.session.commit()
 
         # Set days_to_check_std_entries = 5 in config
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.number_of_update_entries = 10
         config.days_to_check_std_entries = 5
         self.session.commit()
@@ -827,7 +830,7 @@ class TestJobExecutor(unittest.TestCase):
         e.date_update_last = now - timedelta(days=3)
         self.session.commit()
 
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_check_std_entries = 5
         self.session.commit()
 
@@ -1018,7 +1021,7 @@ class TestCleanupJobRetention(unittest.TestCase):
         self.session = get_session()
         self.job_repo = JobRepository(self.session)
         self.entry_repo = EntryRepository(self.session)
-        self.config_repo = ConfigRepository(self.session)
+        self.config_repo = ConfigurationEntryService(session=self.session)
 
     def tearDown(self):
         close_session()
@@ -1050,7 +1053,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_removes_old_links(self):
         """CleanupJobHandler removes entries older than days_to_remove_links."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.days_to_remove_stale_entries = 0
         self.session.commit()
@@ -1076,7 +1079,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_removes_stale_dead_entries(self):
         """CleanupJobHandler removes entries dead longer than days_to_remove_stale_entries."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 0
         config.days_to_remove_stale_entries = 14
         self.session.commit()
@@ -1104,7 +1107,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_skips_removal_when_days_zero(self):
         """CleanupJobHandler does not remove entries when days_ fields are 0."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 0
         config.days_to_remove_stale_entries = 0
         self.session.commit()
@@ -1128,7 +1131,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_preserves_permanent_entries_when_not_allowed(self):
         """CleanupJobHandler preserves permanent entries when allow_remove_permanent_entries is False."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.allow_remove_permanent_entries = False
         self.session.commit()
@@ -1153,7 +1156,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_removes_permanent_entries_when_allowed(self):
         """CleanupJobHandler removes permanent entries when allow_remove_permanent_entries is True."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.allow_remove_permanent_entries = True
         self.session.commit()
@@ -1175,7 +1178,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_preserves_bookmarked_entries_when_not_allowed(self):
         """CleanupJobHandler preserves bookmarked entries when allow_remove_bookmarked_entries is False."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.allow_remove_bookmarked_entries = False
         self.session.commit()
@@ -1201,7 +1204,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_removes_bookmarked_entries_when_allowed(self):
         """CleanupJobHandler removes bookmarked entries when allow_remove_bookmarked_entries is True."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.allow_remove_bookmarked_entries = True
         self.session.commit()
@@ -1223,7 +1226,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_preserves_voted_entries_when_not_allowed(self):
         """CleanupJobHandler preserves voted entries when allow_remove_votes_entries is False."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.allow_remove_votes_entries = False
         config.remove_entry_vote_threshold = 0
@@ -1248,7 +1251,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_removes_voted_entries_when_allowed(self):
         """CleanupJobHandler removes voted entries when allow_remove_votes_entries is True and threshold is 0."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.allow_remove_votes_entries = True
         config.remove_entry_vote_threshold = 0
@@ -1271,7 +1274,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_respects_vote_threshold(self):
         """CleanupJobHandler only removes entries whose votes do not exceed remove_entry_vote_threshold."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         config.allow_remove_votes_entries = True
         config.remove_entry_vote_threshold = 5
@@ -1301,7 +1304,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_cleanup_stale_dead_entries_respects_protection_switches(self):
         """CleanupJobHandler respects permanent, bookmark, and votes switches when removing stale dead entries."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 0
         config.days_to_remove_stale_entries = 14
         config.allow_remove_permanent_entries = False
@@ -1339,7 +1342,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_enqueue_cleanup_if_needed_enqueues_when_not_done_today(self):
         """enqueue_cleanup_if_needed enqueues cleanup job when retention is configured and none ran today."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         self.session.commit()
 
@@ -1352,7 +1355,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_enqueue_cleanup_if_needed_skips_when_done_today(self):
         """enqueue_cleanup_if_needed does not enqueue if cleanup history entry exists for today."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 30
         self.session.commit()
 
@@ -1374,7 +1377,7 @@ class TestCleanupJobRetention(unittest.TestCase):
 
     def test_enqueue_cleanup_if_needed_skips_when_days_zero(self):
         """enqueue_cleanup_if_needed skips enqueuing if both retention days are 0."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.days_to_remove_links = 0
         config.days_to_remove_stale_entries = 0
         self.session.commit()

@@ -13,9 +13,9 @@ from linkarchivetools.model.definitions import (
 )
 from linkarchivetools.services.sources import Sources
 from yafr.app import create_app
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db import (
     BlockEntryRepository,
-    ConfigRepository,
     RulesRepository,
     SourceRepository,
     close_session,
@@ -40,11 +40,11 @@ class TestSourceBuilder(unittest.TestCase):
         )
         self.client = self.app.test_client()
         self.session = get_session()
-        self.config_repo = ConfigRepository(self.session)
+        self.config_repo = ConfigurationEntryService(session=self.session)
         self.source_repo = SourceRepository(self.session)
         self.rules_repo = RulesRepository(self.session)
         self.block_repo = BlockEntryRepository(self.session)
-        self.config = self.config_repo.get_config()
+        self.config = self.config_repo.get()
 
     def tearDown(self):
         close_session()

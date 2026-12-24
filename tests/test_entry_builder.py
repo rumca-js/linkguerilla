@@ -8,18 +8,14 @@ from unittest.mock import patch
 
 from sqlalchemy import select
 from linkarchivetools.model.definitions import (
-    BlockEntry,
-    ConfigurationEntry,
     EntryCompactedTags,
-    EntryRules,
     LinkDataModel,
     ReadLater,
-    SourcesTable,
 )
 from yafr.app import create_app
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db import (
     BlockEntryRepository,
-    ConfigRepository,
     EntryRepository,
     RulesRepository,
     SourceRepository,
@@ -46,14 +42,14 @@ class TestEntryBuilder(unittest.TestCase):
             }
         )
         self.session = get_session()
-        self.config_repo = ConfigRepository(self.session)
+        self.config_repo = ConfigurationEntryService(session=self.session)
         self.source_repo = SourceRepository(self.session)
         self.rules_repo = RulesRepository(self.session)
         self.entry_repo = EntryRepository(self.session)
         self.block_repo = BlockEntryRepository(self.session)
 
         # Get active default configuration
-        self.config = self.config_repo.get_config()
+        self.config = self.config_repo.get()
 
     def tearDown(self):
         close_session()

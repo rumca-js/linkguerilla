@@ -9,8 +9,8 @@ worker heartbeat via the systemoperation table.
 import logging
 from flask import Blueprint, jsonify
 from sqlalchemy import text
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db import (
-    ConfigRepository,
     JobRepository,
     SourceRepository,
     get_session,
@@ -62,7 +62,7 @@ def system_status():
     sources_errors = 0
     try:
         source_repo = SourceRepository(session)
-        config = ConfigRepository(session).get_config()
+        config = ConfigurationEntryService(session=session).get()
         default_period = int(
             config.sources_refresh_period or DEFAULT_SOURCE_REFRESH_SECONDS
         )
@@ -149,7 +149,9 @@ def worker_status():
         enable_bg = True
         try:
             enable_bg = bool(
-                ConfigRepository(get_session()).get_config().enable_background_jobs
+                ConfigurationEntryService(session=get_session())
+                .get()
+                .enable_background_jobs
             )
         except Exception:
             pass

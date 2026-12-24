@@ -16,7 +16,7 @@ from linkarchivetools.model.definitions import (
     SearchHistory,
 )
 from linkarchivetools.services.backgroundjobs import BackgroundJobService
-from yafr.db.config_repository import ConfigRepository
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db.entry_repository import EntryRepository
 from yafr.db.history_repository import HistoryRepository
 from yafr.workers.jobs.base import BaseJobHandler
@@ -46,10 +46,9 @@ class CleanupJobHandler(BaseJobHandler):
         :param session: Active database session
         :return: Execution result dictionary
         """
-        config_repo = ConfigRepository(session)
         history_repo = HistoryRepository(session)
         entry_repo = EntryRepository(session)
-        config = config_repo.get_config()
+        config = ConfigurationEntryService(session=session).get()
 
         max_searches = config.max_number_of_user_search or 300
         history_repo.apply_storage_limit(SearchHistory, SearchHistory.id, max_searches)
@@ -104,7 +103,7 @@ class CleanupJobHandler(BaseJobHandler):
             return 0
 
         if config is None:
-            config = ConfigRepository(session).get_config()
+            config = ConfigurationEntryService(session=session).get()
 
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         stmt = select(LinkDataModel.id).where(
@@ -151,7 +150,7 @@ class CleanupJobHandler(BaseJobHandler):
             return 0
 
         if config is None:
-            config = ConfigRepository(session).get_config()
+            config = ConfigurationEntryService(session=session).get()
 
         cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         stmt = (

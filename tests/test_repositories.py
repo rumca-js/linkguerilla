@@ -18,9 +18,9 @@ from linkarchivetools.model.definitions import (
     SearchHistory,
     SocialData,
 )
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db import (
     BaseRepository,
-    ConfigRepository,
     EntryRepository,
     HistoryRepository,
     JobRepository,
@@ -82,14 +82,13 @@ class TestRepositories(unittest.TestCase):
 
     def test_config_repository(self):
         """Verifies ConfigurationEntry initialization, querying, and updating."""
-        repo = ConfigRepository()
-        config = repo.get_config()
+        repo = ConfigurationEntryService(session=get_session())
+        config = repo.get()
         self.assertIsNotNone(config)
-        self.assertEqual(config.instance_title, repo.DEFAULT_TITLE)
         self.assertEqual(repo.get_display_style(), "style-dark")
         self.assertEqual(repo.get_display_type(), "gallery")
 
-        repo.update_config(display_style="style-light", display_type="standard")
+        repo.update({"display_style": "style-light", "display_type": "standard"})
         self.assertEqual(repo.get_display_style(), "style-light")
         self.assertEqual(repo.get_display_type(), "standard")
 

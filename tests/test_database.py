@@ -20,7 +20,6 @@ from linkarchivetools.model.definitions import (
 from linkarchivetools.services.database import DatabaseService
 from yafr.app import create_app
 from yafr.db import (
-    ConfigRepository,
     EntryRepository,
     HistoryRepository,
     close_session,

@@ -6,8 +6,9 @@ import logging
 from typing import Any, Dict, Optional
 from flask import jsonify, Response
 from linkarchivetools.services.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.userconfig import UserConfigService
 from yafr.config import Config
-from yafr.db import ConfigRepository, JobRepository, SourceRepository, UserConfigRepository
+from yafr.db import JobRepository, SourceRepository, get_session
 from yafr.db.source_repository import DEFAULT_SOURCE_REFRESH_SECONDS
 
 logger = logging.getLogger(__name__)
@@ -131,12 +132,12 @@ def get_shared_context() -> Dict[str, Any]:
     user_config = None
 
     try:
-        config_repo = ConfigRepository()
-        user_config_repo = UserConfigRepository()
-        active_theme = user_config_repo.get_display_style()
-        display_type = user_config_repo.get_display_type()
-        user_config = user_config_repo.get_config()
-        config = config_repo.get_config()
+        sess = get_session()
+        user_config_svc = UserConfigService(session=sess)
+        active_theme = user_config_svc.get_display_style()
+        display_type = user_config_svc.get_display_type()
+        user_config = user_config_svc.get_default_config()
+        config = ConfigurationEntryService(session=sess).get()
         enable_background_jobs = bool(config.enable_background_jobs)
         instance_title = (
             config.instance_title or Config.INSTANCE_TITLE

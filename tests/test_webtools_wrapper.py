@@ -18,9 +18,9 @@ from linkarchivetools.model.definitions import (
     SourcesTable,
 )
 from yafr.app import create_app
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db import (
     BlockEntryRepository,
-    ConfigRepository,
     LoggingRepository,
     RulesRepository,
     SourceRepository,
@@ -52,9 +52,9 @@ class TestWebToolsWrapper(unittest.TestCase):
             }
         )
         self.session = get_session()
-        self.config_repo = ConfigRepository(self.session)
+        self.config_repo = ConfigurationEntryService(session=self.session)
         # Ensure clean config
-        self.config = self.config_repo.get_config()
+        self.config = self.config_repo.get()
         self.config.remote_webtools_server_location = None
         self.session.commit()
 
@@ -778,8 +778,8 @@ class TestWebToolsStatusApi(unittest.TestCase):
         )
         self.client = self.app.test_client()
         self.session = get_session()
-        self.config_repo = ConfigRepository(self.session)
-        self.config = self.config_repo.get_config()
+        self.config_repo = ConfigurationEntryService(session=self.session)
+        self.config = self.config_repo.get()
         self.config.remote_webtools_server_location = None
         self.session.commit()
 

@@ -11,7 +11,6 @@ from yafr.db.block_repository import (
     read_and_split_block_list_file,
     split_block_list_text,
 )
-from yafr.db.config_repository import ConfigRepository
 from yafr.db.data_export_repository import DataExportRepository
 from yafr.db.entry_repository import EntryRepository
 from yafr.db.gateway_repository import GatewayRepository
@@ -33,7 +32,6 @@ from yafr.db.session import (
 )
 from yafr.db.source_repository import SourceRepository
 from yafr.db.system_operation_repository import SystemOperationRepository
-from yafr.db.user_config_repository import UserConfigRepository
 
 __all__ = [
     "init_db",
@@ -48,7 +46,6 @@ __all__ = [
     "split_block_list_text",
     "read_and_split_block_list_file",
     "fetch_and_split_block_list_url",
-    "ConfigRepository",
     "DataExportRepository",
     "EntryRepository",
     "GatewayRepository",
@@ -61,5 +58,4 @@ __all__ = [
     "setup_app_logging",
     "NOTIFICATION",
     "SystemOperationRepository",
-    "UserConfigRepository",
 ]

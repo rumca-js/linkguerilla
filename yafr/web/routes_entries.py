@@ -10,12 +10,12 @@ from urllib.parse import urlparse
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from sqlalchemy import select
 from linkarchivetools.model.definitions import LinkDataModel, SocialData, SourcesTable
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.userconfig import UserConfigService
 from yafr.db import (
-    ConfigRepository,
     EntryRepository,
     GatewayRepository,
     HistoryRepository,
-    UserConfigRepository,
     get_session,
 )
 from yafr.search import FilterRegistry, SearchParser, SearchQueryBuilder
@@ -36,7 +36,6 @@ def search_view():
     """
     query = request.args.get("q", "").strip()
     session = get_session()
-    config_repo = ConfigRepository(session)
     history_repo = HistoryRepository(session)
     entry_repo = EntryRepository(session)
 
@@ -56,8 +55,8 @@ def search_view():
         or bool(query)
     )
 
-    config = config_repo.get_config()
-    user_config = UserConfigRepository(session).get_config()
+    config = ConfigurationEntryService(session=session).get()
+    user_config = UserConfigService(session=session).get_default_config()
     gateway_groups = {}
     if not has_query and config.enable_gateways:
         gateway_groups = {
@@ -176,13 +175,12 @@ def entry_detail_view(id: int):
     session = get_session()
     entry_repo = EntryRepository(session)
     history_repo = HistoryRepository(session)
-    config_repo = ConfigRepository(session)
 
     entry = entry_repo.get_by_id(id)
     if not entry:
         abort(404)
 
-    config = config_repo.get_config()
+    config = ConfigurationEntryService(session=session).get()
 
     # Track navigation transition from the last visited entry before recording new visit.
     # The from_entry_id query parameter takes precedence; otherwise we infer the

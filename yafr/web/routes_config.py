@@ -11,7 +11,6 @@ from linkarchivetools.services.configurationentry import ConfigurationEntryServi
 from linkarchivetools.services.searchview import SearchViewService
 from linkarchivetools.services.userconfig import UserConfigService
 from yafr.db import get_session
-from yafr.db.user_config_repository import USER_CONFIG_FIELDS
 from yafr.web.shared import (
     CONFIGURATION_GALLERY,
     CONFIGURATION_NEWS,
@@ -122,11 +121,12 @@ def update_configuration():
             update_payload[key] = value
 
     try:
+        user_fields = UserConfigService.USER_CONFIG_DEFAULTS.keys()
         user_payload = {
-            k: v for k, v in update_payload.items() if k in USER_CONFIG_FIELDS
+            k: v for k, v in update_payload.items() if k in user_fields
         }
         config_payload = {
-            k: v for k, v in update_payload.items() if k not in USER_CONFIG_FIELDS
+            k: v for k, v in update_payload.items() if k not in user_fields
         }
         if config_payload:
             ConfigurationEntryService(session=session).update(config_payload)

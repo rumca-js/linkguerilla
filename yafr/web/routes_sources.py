@@ -10,7 +10,9 @@ import math
 from typing import Any, Optional
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from sqlalchemy import func, select
-from yafr.db import ConfigRepository, SourceRepository, UserConfigRepository, get_session
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
+from linkarchivetools.services.userconfig import UserConfigService
+from yafr.db import SourceRepository, get_session
 from yafr.db.source_repository import (
     DEFAULT_SOURCE_REFRESH_SECONDS,
     _outdated_condition,
@@ -44,13 +46,12 @@ def sources_list():
     has_query = bool(query)
 
     session = get_session()
-    config_repo = ConfigRepository(session)
     source_repo = SourceRepository(session)
 
-    config = config_repo.get_config()
-    user_config_repo = UserConfigRepository(session)
-    user_config = user_config_repo.get_config()
-    _, dead_alpha = user_config_repo.get_alphas()
+    config = ConfigurationEntryService(session=session).get()
+    user_config_svc = UserConfigService(session=session)
+    user_config = user_config_svc.get_default_config()
+    _, dead_alpha = user_config_svc.get_alphas()
     per_page = int(user_config.sources_per_page or 25)
     default_period = int(
         config.sources_refresh_period or DEFAULT_SOURCE_REFRESH_SECONDS
@@ -197,7 +198,7 @@ def source_detail(id: int):
     body_hash_hex = op_data.body_hash.hex() if op_data and op_data.body_hash else None
 
     # Check if outdated
-    config = ConfigRepository(session).get_config()
+    config = ConfigurationEntryService(session=session).get()
     default_period = int(
         config.sources_refresh_period or DEFAULT_SOURCE_REFRESH_SECONDS
     )

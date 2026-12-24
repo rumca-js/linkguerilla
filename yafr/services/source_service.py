@@ -10,13 +10,11 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import logging
 import re
-import sys
 from typing import Any, Dict, List, Optional, Tuple
 import warnings
 from bs4 import MarkupResemblesLocatorWarning
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-import webtoolkit
 from webtoolkit.utils.emailreader import EmailReader
 from linkarchivetools.model.definitions import (
     BackgroundJob,
@@ -25,11 +23,11 @@ from linkarchivetools.model.definitions import (
     SourceOperationalData,
     SourcesTable,
 )
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from linkarchivetools.services.sources import Sources
 from linkarchivetools.services.credentials import CredentialsService
 from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from yafr.db.block_repository import BlockEntryRepository
-from yafr.db.config_repository import ConfigRepository
 from yafr.db.entry_repository import EntryRepository
 from yafr.db.job_repository import JobRepository
 from yafr.db.logging_repository import LoggingRepository
@@ -131,7 +129,7 @@ class SourceService:
             target_ids = list(source_ids)
         else:
             # Query enabled outdated sources using per-source fetch_period
-            config = ConfigRepository(sess).get_config()
+            config = ConfigurationEntryService(session=sess).get()
             default_period = int(
                 config.sources_refresh_period or DEFAULT_SOURCE_REFRESH_SECONDS
             )
@@ -487,7 +485,7 @@ class SourceService:
         :param session: Active database session
         :return: Count of deleted unlisted entries
         """
-        config = ConfigRepository(session).get_config()
+        config = ConfigurationEntryService(session=session).get()
         if not getattr(config, "remove_unlisted_entries", False):
             return 0
 

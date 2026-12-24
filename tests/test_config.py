@@ -7,7 +7,7 @@ import json
 import unittest
 from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.app import create_app
-from yafr.db import ConfigRepository, close_session, get_session
+from yafr.db import close_session, get_session
 from yafr.workers.job_executor import JobExecutor
 
 
@@ -25,7 +25,7 @@ class TestConfigurationFeatures(unittest.TestCase):
             }
         )
         self.session = get_session()
-        self.config_repo = ConfigRepository(self.session)
+        self.config_repo = ConfigurationEntryService(session=self.session)
 
     def tearDown(self):
         close_session()
@@ -48,7 +48,7 @@ class TestConfigurationFeatures(unittest.TestCase):
         self.assertEqual(canonical, "enable_crawling")
         self.assertTrue(state)
 
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         self.assertTrue(config.enable_crawling)
 
         canonical, state = svc.set_feature_flag("crawling", enabled=False)
@@ -56,13 +56,13 @@ class TestConfigurationFeatures(unittest.TestCase):
         self.assertEqual(canonical, "enable_crawling")
         self.assertFalse(state)
 
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         self.assertFalse(config.enable_crawling)
 
     def test_set_feature_flag_toggle(self):
         """Verifies toggling feature flag when enabled argument is omitted."""
         svc = ConfigurationEntryService(session=self.session)
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         initial_bg = config.enable_background_jobs
 
         canonical, new_state = svc.set_feature_flag("background-jobs", enabled=None)
@@ -100,7 +100,7 @@ class TestConfigurationWebAndApi(unittest.TestCase):
         )
         self.client = self.app.test_client()
         self.session = get_session()
-        self.config_repo = ConfigRepository(self.session)
+        self.config_repo = ConfigurationEntryService(session=self.session)
 
     def tearDown(self):
         close_session()
@@ -138,7 +138,7 @@ class TestConfigurationWebAndApi(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 200)
 
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         self.assertFalse(config.enable_background_jobs)
         self.assertTrue(config.enable_crawling)
         self.assertTrue(config.enable_social_data)
@@ -175,7 +175,7 @@ class TestConfigurationWebAndApi(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 200)
 
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         self.assertEqual(config.days_to_remove_links, 45)
         self.assertEqual(config.days_to_remove_stale_entries, 14)
         self.assertTrue(config.allow_remove_permanent_entries)
@@ -187,7 +187,7 @@ class TestConfigurationWebAndApi(unittest.TestCase):
         """GET /configuration renders moved display options from UserConfig instead of ConfigurationEntry."""
         from linkarchivetools.services.userconfig import UserConfigService
 
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         config.display_style = "style-dark"
         config.display_type = "gallery"
         config.links_per_page = 99
@@ -291,12 +291,12 @@ class TestConfigurationWebAndApi(unittest.TestCase):
         self.assertEqual(data["feature"], "enable_crawling")
         self.assertTrue(data["enabled"])
 
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         self.assertTrue(config.enable_crawling)
 
     def test_api_manage_feature_post_toggle(self):
         """POST /api/config/enable/<feature> without payload toggles current state."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         current = config.enable_background_jobs
 
         res = self.client.post("/api/config/enable/enable_background_jobs")
@@ -624,7 +624,7 @@ class TestUserConfigServiceAndStartup(unittest.TestCase):
         """ConfigurationEntry.data_export_path is seeded by default, rendered, and editable."""
         from yafr.config import Config
 
-        config = ConfigRepository(self.session).get_config()
+        config = ConfigurationEntryService(session=self.session).get()
         self.assertEqual(config.data_export_path, str(Config.get_export_dir()))
 
         client = self.app.test_client()
@@ -639,7 +639,7 @@ class TestUserConfigServiceAndStartup(unittest.TestCase):
         )
         self.assertEqual(res_post.status_code, 200)
         self.assertEqual(
-            ConfigRepository(self.session).get_config().data_export_path,
+            ConfigurationEntryService(session=self.session).get().data_export_path,
             "/tmp/custom-yafr-exports",
         )
 

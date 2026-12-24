@@ -16,9 +16,9 @@ from linkarchivetools.model.definitions import (
     SourceOperationalData,
     SourcesTable,
 )
+from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.app import create_app
 from yafr.db import (
-    ConfigRepository,
     EntryRepository,
     SourceRepository,
     close_session,
@@ -44,8 +44,8 @@ class TestSourceRemoveUnlistedEntries(unittest.TestCase):
         self.client = self.app.test_client()
         self.session = get_session()
 
-        self.config_repo = ConfigRepository(self.session)
-        self.config = self.config_repo.get_config()
+        self.config_repo = ConfigurationEntryService(session=self.session)
+        self.config = self.config_repo.get()
         self.source_repo = SourceRepository(self.session)
         self.entry_repo = EntryRepository(self.session)
 
@@ -63,25 +63,28 @@ class TestSourceRemoveUnlistedEntries(unittest.TestCase):
 
     def test_config_repository_default_and_toggle(self):
         """ConfigRepository includes remove_unlisted_entries in defaults and supports toggling."""
-        config = self.config_repo.get_config()
+        config = self.config_repo.get()
         self.assertTrue(hasattr(config, "remove_unlisted_entries"))
         self.assertTrue(config.remove_unlisted_entries)
 
         # Toggle to False
-        self.config_repo.update_config(remove_unlisted_entries=False)
-        self.assertFalse(self.config_repo.get_config().remove_unlisted_entries)
+        self.config_repo.update({"remove_unlisted_entries": False})
+        self.session.commit()
+        self.assertFalse(self.config_repo.get().remove_unlisted_entries)
 
         # Toggle to True
-        self.config_repo.update_config(remove_unlisted_entries=True)
-        self.assertTrue(self.config_repo.get_config().remove_unlisted_entries)
+        self.config_repo.update({"remove_unlisted_entries": True})
+        self.session.commit()
+        self.assertTrue(self.config_repo.get().remove_unlisted_entries)
 
         # Reset defaults
         self.config_repo.reset_defaults()
-        self.assertTrue(self.config_repo.get_config().remove_unlisted_entries)
+        self.assertTrue(self.config_repo.get().remove_unlisted_entries)
 
     def test_unlisted_entries_removed_when_flag_enabled(self):
         """When remove_unlisted_entries is enabled, entries absent from latest feed fetch are removed."""
-        self.config_repo.update_config(remove_unlisted_entries=True)
+        self.config_repo.update({"remove_unlisted_entries": True})
+        self.session.commit()
 
         # Feed version 1 with three items
         feed_v1 = """<?xml version="1.0" encoding="UTF-8"?>
@@ -172,7 +175,8 @@ class TestSourceRemoveUnlistedEntries(unittest.TestCase):
 
     def test_unlisted_entries_retained_when_flag_disabled(self):
         """When remove_unlisted_entries is disabled, old entries absent from feed are NOT removed."""
-        self.config_repo.update_config(remove_unlisted_entries=False)
+        self.config_repo.update({"remove_unlisted_entries": False})
+        self.session.commit()
 
         # Seed 2 entries for this source
         e1 = self.entry_repo.add_entry(
@@ -223,12 +227,15 @@ class TestSourceRemoveUnlistedEntries(unittest.TestCase):
 
     def test_unlisted_entries_respects_retention_protection(self):
         """Permanent, bookmarked, and voted entries are preserved when respective allow_remove_* switches are False."""
-        self.config_repo.update_config(
-            remove_unlisted_entries=True,
-            allow_remove_permanent_entries=False,
-            allow_remove_bookmarked_entries=False,
-            allow_remove_votes_entries=False,
+        self.config_repo.update(
+            {
+                "remove_unlisted_entries": True,
+                "allow_remove_permanent_entries": False,
+                "allow_remove_bookmarked_entries": False,
+                "allow_remove_votes_entries": False,
+            }
         )
+        self.session.commit()
 
         # Add entries with various protection attributes
         normal = self.entry_repo.add_entry(
@@ -284,7 +291,8 @@ class TestSourceRemoveUnlistedEntries(unittest.TestCase):
 
     def test_unlisted_entries_does_not_remove_other_sources(self):
         """Unlisted entry removal for source A never affects entries belonging to source B."""
-        self.config_repo.update_config(remove_unlisted_entries=True)
+        self.config_repo.update({"remove_unlisted_entries": True})
+        self.session.commit()
 
         other_source = self.source_repo.add_source(
             url="https://other.com/feed.xml",
@@ -343,7 +351,8 @@ class TestSourceRemoveUnlistedEntries(unittest.TestCase):
 
     def test_job_handler_process_source_removes_unlisted(self):
         """ProcessSourceJobHandler executes source processing and triggers unlisted entry removal."""
-        self.config_repo.update_config(remove_unlisted_entries=True)
+        self.config_repo.update({"remove_unlisted_entries": True})
+        self.session.commit()
 
         self.entry_repo.add_entry(
             "https://example.com/old-item", source_id=self.source.id
