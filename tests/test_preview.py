@@ -41,7 +41,7 @@ class TestPreviewService(unittest.TestCase):
         self.assertFalse(res["success"])
         self.assertIn("empty", res["error"].lower())
 
-    @patch("yafr.services.preview_service.WebToolsWrapper")
+    @patch("yafr.services.preview_service.UrlWrapper")
     def test_preview_extracts_metadata_from_webtools(self, mock_wrapper_cls):
         """Verifies metadata (title, entries, description, author, etc.) obtained dynamically via WebToolsWrapper."""
         mock_wrapper = MagicMock()
@@ -93,7 +93,7 @@ class TestPreviewService(unittest.TestCase):
 
     def test_preview_youtube_embed_detection(self):
         """YouTube URLs are detected as video media_type with proper embed_url."""
-        with patch("yafr.services.preview_service.WebToolsWrapper") as mock_wrapper_cls:
+        with patch("yafr.services.preview_service.UrlWrapper") as mock_wrapper_cls:
             mock_wrapper = MagicMock()
             mock_wrapper.get_title.return_value = "Never Gonna Give You Up"
             mock_wrapper.get_thumbnail.return_value = None
@@ -118,7 +118,7 @@ class TestPreviewService(unittest.TestCase):
             block=True,
         )
 
-        with patch("yafr.services.preview_service.WebToolsWrapper") as mock_wrapper_cls:
+        with patch("yafr.services.preview_service.UrlWrapper") as mock_wrapper_cls:
             mock_wrapper = MagicMock()
             mock_wrapper.get_title.return_value = "Phishing Login"
             mock_wrapper.get_entries.return_value = []
@@ -137,7 +137,7 @@ class TestPreviewService(unittest.TestCase):
         """URL matching block entry is reported with is_blocked=True and blocking_block_entry."""
         b = self.block_repo.add_entry("malicious-ad.com")
 
-        with patch("yafr.services.preview_service.WebToolsWrapper") as mock_wrapper_cls:
+        with patch("yafr.services.preview_service.UrlWrapper") as mock_wrapper_cls:
             mock_wrapper = MagicMock()
             mock_wrapper.get_title.return_value = "Malicious Ad"
             mock_wrapper.get_entries.return_value = []
@@ -160,7 +160,7 @@ class TestPreviewService(unittest.TestCase):
         self.assertIn("URL Preview", html)
         self.assertIn("preview-url-input", html)
 
-    @patch("yafr.services.preview_service.WebToolsWrapper")
+    @patch("yafr.services.preview_service.UrlWrapper")
     def test_route_get_preview_screen_with_url(self, mock_wrapper_cls):
         """GET /preview?url=... displays dynamically extracted metadata."""
         mock_wrapper = MagicMock()
@@ -190,7 +190,7 @@ class TestPreviewService(unittest.TestCase):
         self.assertIn("Dynamic preview description content", html)
         self.assertIn("Child Feed Item", html)
 
-    @patch("yafr.services.preview_service.WebToolsWrapper")
+    @patch("yafr.services.preview_service.UrlWrapper")
     def test_api_preview_inspect(self, mock_wrapper_cls):
         """POST /api/preview/inspect returns full dynamic preview JSON."""
         mock_wrapper = MagicMock()
@@ -219,7 +219,7 @@ class TestPreviewService(unittest.TestCase):
         self.assertEqual(json_data["title"], "API Inspect Title")
         self.assertEqual(len(json_data["content_links"]), 1)
 
-    @patch("yafr.services.preview_service.WebToolsWrapper")
+    @patch("yafr.services.preview_service.UrlWrapper")
     def test_api_preview_with_social_properties(self, mock_wrapper_cls):
         """POST /api/preview/inspect includes social properties dictionary in JSON output."""
         mock_wrapper = MagicMock()

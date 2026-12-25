@@ -20,7 +20,7 @@ from yafr.db.system_operation_repository import (
     DEFAULT_WORKER_TIMEOUT_SECONDS,
     SystemOperationRepository,
 )
-from yafr.services.webtools_service import WebToolsWrapper
+from linkarchivetools.services import UrlWrapper
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ def system_status():
     webtools_configured = False
     webtools_online = False
     try:
-        wt_res = WebToolsWrapper.check_remote_status(session=session)
+        wt_res = UrlWrapper.check_remote_status(session=session)
         webtools_configured = bool(wt_res.get("configured"))
         webtools_online = bool(wt_res.get("online"))
     except Exception as wt_err:

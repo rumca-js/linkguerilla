@@ -99,7 +99,7 @@ def fetch_and_split_block_list_url(url: str, timeout: int = 15) -> List[str]:
     """
     Fetches a plain text block list from a URL and splits it into BlockEntry strings.
 
-    Tries WebToolsWrapper first if available; falls back to urllib.request.
+    Tries UrlWrapper first if available; falls back to urllib.request.
 
     :param url: URL of the plain text block list
     :param timeout: Network request timeout in seconds
@@ -108,12 +108,12 @@ def fetch_and_split_block_list_url(url: str, timeout: int = 15) -> List[str]:
     content: Optional[str] = None
 
     try:
-        from yafr.services.webtools_service import WebToolsWrapper
+        from linkarchivetools.services import UrlWrapper
 
-        content = WebToolsWrapper.fetch_text(url=url)
+        content = UrlWrapper.fetch_text(url=url)
     except Exception as exc:
         logger.debug(
-            "WebToolsWrapper.fetch_text failed for %s: %s; falling back to urllib",
+            "UrlWrapper.fetch_text failed for %s: %s; falling back to urllib",
             url,
             exc,
         )

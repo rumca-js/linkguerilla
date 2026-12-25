@@ -10,7 +10,7 @@ from flask import Blueprint, jsonify, request
 from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.config import Config
 from yafr.db import get_session
-from yafr.services import WebToolsWrapper
+from linkarchivetools.services import UrlWrapper
 from yafr.web.shared import api_response
 
 logger = logging.getLogger(__name__)
@@ -181,7 +181,7 @@ def get_webtools_status():
     """
     try:
         session = get_session()
-        result = WebToolsWrapper.check_remote_status(session=session)
+        result = UrlWrapper.check_remote_status(session=session)
         return jsonify({"success": True, **result})
     except Exception as err:
         logger.error("Failed to check WebTools status: %s", err)
@@ -196,7 +196,7 @@ def test_webtools():
     try:
         payload = request.get_json(silent=True) or request.form.to_dict() or {}
         test_url = payload.get("url")
-        result = WebToolsWrapper.check_remote_status(remote_server_location=test_url)
+        result = UrlWrapper.check_remote_status(remote_server_location=test_url)
         return jsonify({"success": True, **result})
     except Exception as err:
         logger.error("Failed to test WebTools server: %s", err)

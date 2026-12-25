@@ -148,7 +148,7 @@ class TestJobExecutor(unittest.TestCase):
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
         pub_date = datetime(2026, 6, 1, 10, 0, tzinfo=timezone.utc)
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_handler = MagicMock()
             mock_handler.get_title.return_value = "Updated Web Title"
@@ -202,7 +202,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_response.return_value = None
             mock_client.is_valid.return_value = False
@@ -240,7 +240,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_title.return_value = "Spam Offer"
             mock_client.get_description.return_value = "Buy now"
@@ -277,7 +277,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_title.return_value = "Download Payload"
             mock_client.get_description.return_value = "Malware"
@@ -311,7 +311,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_social_properties.return_value = {
                 "rating": 4.8,
@@ -358,7 +358,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_social_properties.return_value = SocialData(
                 thumbs_up=250,
@@ -400,7 +400,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_social_properties.return_value = SocialData()
             mock_webtools_cls.return_value = mock_client
@@ -431,7 +431,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_social_properties.return_value = SocialData(
                 thumbs_up=45,
@@ -556,7 +556,7 @@ class TestJobExecutor(unittest.TestCase):
         )
 
         with patch(
-            "yafr.services.webtools_service.WebToolsWrapper.is_status_active",
+            "linkarchivetools.services.UrlWrapper.is_status_active",
             return_value=False,
         ):
             res = executor.process_one(session=self.session)
@@ -843,7 +843,7 @@ class TestJobExecutor(unittest.TestCase):
         config.days_to_check_std_entries = 2
         self.session.commit()
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_title.return_value = "Refreshed Title"
             mock_client.get_description.return_value = "Refreshed Desc"
@@ -870,7 +870,7 @@ class TestJobExecutor(unittest.TestCase):
 
         executor = JobExecutor(session=self.session, auto_refresh_sources=True)
 
-        with patch("yafr.workers.jobs.link_jobs.WebToolsWrapper") as mock_webtools_cls:
+        with patch("yafr.workers.jobs.link_jobs.UrlWrapper") as mock_webtools_cls:
             mock_client = MagicMock()
             mock_client.get_title.return_value = "Updated Entry Title"
             mock_client.get_description.return_value = "Updated Entry Description"

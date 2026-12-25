@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from linkarchivetools.builders import EntryBuilder
 from linkarchivetools.services.linkpolicy import LinkPolicyService
 from yafr.db import get_session
-from yafr.services.webtools_service import WebToolsWrapper
+from linkarchivetools.services import UrlWrapper
 
 logger = logging.getLogger(__name__)
 
@@ -165,7 +165,7 @@ class PreviewService:
         social: Dict[str, Any] = {}
 
         try:
-            wrapper = WebToolsWrapper(
+            wrapper = UrlWrapper(
                 url=cleaned_url, session=sess, timeout_s=timeout_s
             )
             title = wrapper.get_title()

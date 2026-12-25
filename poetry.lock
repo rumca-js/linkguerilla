@@ -474,13 +474,13 @@ i18n = ["Babel (>=2.7)"]
 
 [[package]]
 name = "linkarchivetools"
-version = "1.1.35"
+version = "1.1.36"
 description = "Link Archive Tools"
 optional = false
 python-versions = "<4.0,>=3.10"
 files = [
-    {file = "linkarchivetools-1.1.35-py3-none-any.whl", hash = "sha256:7ab76ee3414bccea31d51398143e02df5c96b7791720b2bab36f94fb78e727ff"},
-    {file = "linkarchivetools-1.1.35.tar.gz", hash = "sha256:a3b42bfe9c680ae1e4cef6612957edf4612d2f0eb22832e71c21cf9df999f5bf"},
+    {file = "linkarchivetools-1.1.36-py3-none-any.whl", hash = "sha256:32a7b386a573161fc0f2d8bd7e209df5b972b739c71c6c30f1edf7536e371d63"},
+    {file = "linkarchivetools-1.1.36.tar.gz", hash = "sha256:77d4e8762fe0de9f8fae0b7096fdfe47bc30136fa0e2eac3ebc17f7196832bb4"},
 ]
 
 [package.dependencies]
@@ -1408,4 +1408,4 @@ watchdog = ["watchdog (>=2.3)"]
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "a4097d6bf736352942a0223f30b01029a88499d465856fa0a76adbb4fd91c6d0"
+content-hash = "f0a632848b65a28e9bbbd63cd41bf29c21979acb20fe2ef98d83f2849b5c566c"

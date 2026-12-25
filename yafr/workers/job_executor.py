@@ -130,9 +130,9 @@ class JobExecutor:
         log_repo = LoggingRepository(sess)
 
         # Check if WebTools is active; if not, pause job processing
-        from yafr.services.webtools_service import WebToolsWrapper
+        from linkarchivetools.services import UrlWrapper
 
-        if not WebToolsWrapper.is_status_active(sess):
+        if not UrlWrapper.is_status_active(sess):
             logger.warning(
                 "WebTools is not active (offline/unreachable). Job processing paused."
             )

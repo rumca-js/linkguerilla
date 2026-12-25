@@ -14,7 +14,7 @@ from linkarchivetools.services.backgroundjobs import BackgroundJobService
 from webtoolkit import SocialData, UrlLocation
 
 from yafr.db.entry_repository import EntryRepository
-from yafr.services.webtools_service import WebToolsWrapper
+from linkarchivetools.services import UrlWrapper
 from yafr.workers.jobs.base import BaseJobHandler
 
 logger = logging.getLogger(__name__)
@@ -78,7 +78,7 @@ class LinkUpdateDataJobHandler(BaseJobHandler):
 
         try:
             # Obtain Url handler via WebToolsWrapper (either BaseUrl or RemoteUrl)
-            web_client = WebToolsWrapper(url=entry.link, session=session, timeout_s=15)
+            web_client = UrlWrapper(url=entry.link, session=session, timeout_s=15)
 
             response = web_client.get_response()
 
@@ -341,7 +341,7 @@ class LinkDownloadSocialJobHandler(BaseJobHandler):
         try:
             from unittest.mock import Mock
 
-            web_client = WebToolsWrapper(url=entry.link, session=session, timeout_s=15)
+            web_client = UrlWrapper(url=entry.link, session=session, timeout_s=15)
             social_data = None
             if hasattr(web_client, "get_social_properties"):
                 try:

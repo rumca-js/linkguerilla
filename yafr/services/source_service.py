@@ -35,7 +35,7 @@ from yafr.db.rules_repository import RulesRepository
 from yafr.db.session import get_session, session_scope
 from yafr.db.source_repository import DEFAULT_SOURCE_REFRESH_SECONDS, SourceRepository
 from linkarchivetools.builders import EntryBuilder, SourceBuilder
-from yafr.services.webtools_service import WebToolsWrapper
+from linkarchivetools.services import UrlWrapper
 
 JOB_LINK_UPDATE_DATA = BackgroundJobService.JOB_LINK_UPDATE_DATA
 
@@ -717,7 +717,7 @@ class FetchExtractionResult:
         self.title = title
 
 
-def _extract_web_title(web_client: WebToolsWrapper, source: SourcesTable) -> Optional[str]:
+def _extract_web_title(web_client: UrlWrapper, source: SourcesTable) -> Optional[str]:
     """Safely extracts a non-empty page/feed title from WebToolsWrapper."""
     try:
         return web_client.get_title()
@@ -740,7 +740,7 @@ class RssSourceExtractor:
         session: Session,
     ) -> FetchExtractionResult:
         try:
-            web_client = WebToolsWrapper(url=source.url, session=session, timeout_s=15)
+            web_client = UrlWrapper(url=source.url, session=session, timeout_s=15)
             response = web_client.get_response()
             if response is None:
                 err_msg = (
@@ -928,7 +928,7 @@ class ParseSourceExtractor:
         session: Session,
     ) -> FetchExtractionResult:
         try:
-            web_client = WebToolsWrapper(url=source.url, session=session, timeout_s=15)
+            web_client = UrlWrapper(url=source.url, session=session, timeout_s=15)
             response = web_client.get_response()
             if response is None:
                 err_msg = (
