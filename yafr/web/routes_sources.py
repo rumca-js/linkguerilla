@@ -27,7 +27,7 @@ from linkarchivetools.model.definitions import (
     SourcesTable,
     User,
 )
-from linkarchivetools.services.sources import Sources
+from linkarchivetools.services import SourceService
 
 sources_bp = Blueprint("sources", __name__)
 
@@ -382,7 +382,7 @@ def source_add_email():
 
         allowed, reason = builder.can_build(
             url,
-            source_type=Sources.SOURCE_TYPE_EMAIL,
+            source_type=SourceService.SOURCE_TYPE_EMAIL,
             title=title or url,
         )
         if not allowed:
@@ -419,7 +419,7 @@ def source_add_email():
         new_source = builder.build_and_save(
             url=url,
             title=title or url,
-            source_type=Sources.SOURCE_TYPE_EMAIL,
+            source_type=SourceService.SOURCE_TYPE_EMAIL,
             enabled=enabled,
             auto_add_to_read_later=auto_add_to_read_later,
             auto_tag=auto_tag,
@@ -636,11 +636,11 @@ def source_convert(id: int):
     target_type = (request.form.get("target_type") or "").strip().upper()
     current_type = (source.source_type or "").strip().upper()
 
-    if current_type == Sources.SOURCE_TYPE_EMAIL:
+    if current_type == SourceService.SOURCE_TYPE_EMAIL:
         flash("Email sources cannot be converted.", "danger")
         return redirect(url_for("sources.source_detail", id=id))
 
-    if target_type not in (Sources.SOURCE_TYPE_PARSE, Sources.SOURCE_TYPE_RSS):
+    if target_type not in (SourceService.SOURCE_TYPE_PARSE, SourceService.SOURCE_TYPE_RSS):
         flash(
             f"Invalid target source type '{target_type}'. Allowed types: RSS, PARSE.",
             "danger",

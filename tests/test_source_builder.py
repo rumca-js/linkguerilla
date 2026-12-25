@@ -11,7 +11,7 @@ from linkarchivetools.model.definitions import (
     SourceOperationalData,
     SourcesTable,
 )
-from linkarchivetools.services.sources import Sources
+from linkarchivetools.services import SourceService
 from yafr.app import create_app
 from linkarchivetools.services.configurationentry import ConfigurationEntryService
 from yafr.db import (
@@ -91,7 +91,7 @@ class TestSourceBuilder(unittest.TestCase):
         """EMAIL sources allow imaps:// URLs without failing web-link scheme checks."""
         builder = SourceBuilder(session=self.session, config=self.config)
         ok, reason = builder.can_build(
-            "imaps://imap.example.com:993", source_type=Sources.SOURCE_TYPE_EMAIL
+            "imaps://imap.example.com:993", source_type=SourceService.SOURCE_TYPE_EMAIL
         )
         self.assertTrue(ok, msg=reason)
 

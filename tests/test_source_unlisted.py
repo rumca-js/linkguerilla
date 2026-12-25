@@ -24,7 +24,7 @@ from yafr.db import (
     close_session,
     get_session,
 )
-from yafr.services.source_service import SourceService
+from linkarchivetools.services import SourceService
 from yafr.workers.jobs.source_jobs import ProcessSourceJobHandler
 
 

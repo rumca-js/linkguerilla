@@ -30,7 +30,7 @@ from yafr.db.logging_repository import LoggingRepository
 from yafr.db.session import close_session, get_session
 from yafr.db.source_repository import SourceRepository, DEFAULT_SOURCE_REFRESH_SECONDS
 from yafr.db.system_operation_repository import SystemOperationRepository
-from yafr.services.source_service import SourceService
+from linkarchivetools.services import SourceService
 from yafr.workers.jobs import (
     JOB_CLEANUP,
     JOB_DATA_EXPORT,

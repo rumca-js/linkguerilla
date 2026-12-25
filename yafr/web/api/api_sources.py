@@ -8,12 +8,11 @@ batch deletion, batch refresh, progress status tracking, and IMAP connection tes
 import logging
 from flask import Blueprint, jsonify, request
 from linkarchivetools.builders import SourceBuilder
+from linkarchivetools.services import SourceService
 from yafr.db import JobRepository, SourceRepository, get_session
-from yafr.services import SourceService
 from yafr.web.shared import api_response
 
 from webtoolkit.utils.emailreader import EmailReader
-from linkarchivetools.services.sources import Sources
 
 logger = logging.getLogger(__name__)
 api_sources_bp = Blueprint("api_sources", __name__, url_prefix="/api/sources")
@@ -165,7 +164,7 @@ def convert_source(source_id: int):
     payload = request.get_json(silent=True) or request.form or {}
     target_type = (payload.get("target_type") or "").strip().upper()
 
-    if target_type not in (Sources.SOURCE_TYPE_RSS, Sources.SOURCE_TYPE_PARSE):
+    if target_type not in (SourceService.SOURCE_TYPE_RSS, SourceService.SOURCE_TYPE_PARSE):
         return api_response(
             success=False,
             error=f"Invalid target type '{target_type}'. Allowed types: RSS, PARSE",
@@ -173,7 +172,7 @@ def convert_source(source_id: int):
         )
 
     current_type = (source.source_type or "").strip().upper()
-    if current_type == Sources.SOURCE_TYPE_EMAIL:
+    if current_type == SourceService.SOURCE_TYPE_EMAIL:
         return api_response(
             success=False,
             error="Email sources cannot be converted.",
@@ -313,9 +312,9 @@ def batch_add():
         )
 
     allowed_types = {
-        Sources.SOURCE_TYPE_RSS,
-        Sources.SOURCE_TYPE_PARSE,
-        Sources.SOURCE_TYPE_EMAIL,
+        SourceService.SOURCE_TYPE_RSS,
+        SourceService.SOURCE_TYPE_PARSE,
+        SourceService.SOURCE_TYPE_EMAIL,
     }
 
     cleaned_items = []
@@ -466,6 +465,7 @@ def fetch_all():
     queued_count = SourceService.start_batch_refresh(
         source_ids=source_ids,
         include_errors=include_errors,
+        session=get_session(),
     )
 
     return jsonify(
@@ -486,5 +486,5 @@ def refresh_status():
     """
     Returns live progress data for the linear progress bar during source refresh.
     """
-    status = SourceService.get_refresh_status()
+    status = SourceService.get_refresh_status(session=get_session())
     return jsonify(status)

@@ -15,7 +15,7 @@ from linkarchivetools.model.definitions import (
     SourceOperationalData,
     SourcesTable,
 )
-from linkarchivetools.services.sources import Sources
+from linkarchivetools.services import SourceService
 from yafr.db.base_repository import BaseRepository
 
 logger = logging.getLogger(__name__)
@@ -113,7 +113,7 @@ class SourceRepository(BaseRepository[SourcesTable]):
         self,
         url: str,
         title: Optional[str] = None,
-        source_type: Optional[str] = Sources.SOURCE_TYPE_RSS,
+        source_type: Optional[str] = SourceService.SOURCE_TYPE_RSS,
         enabled: bool = True,
         auto_add_to_read_later: bool = False,
         favicon: Optional[str] = None,

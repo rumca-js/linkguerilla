@@ -23,7 +23,7 @@ from yafr.db import (
     get_session,
 )
 from linkarchivetools.builders import EntryBuilder, EntryLinkBuilder
-from yafr.services.source_service import SourceService
+from linkarchivetools.services import SourceService
 from webtoolkit.response import PageResponseObject
 
 

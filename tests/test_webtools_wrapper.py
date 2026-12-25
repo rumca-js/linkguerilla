@@ -27,7 +27,7 @@ from yafr.db import (
     close_session,
     get_session,
 )
-from yafr.services.source_service import SourceService
+from linkarchivetools.services import SourceService
 from linkarchivetools.services import UrlWrapper
 
 
@@ -362,7 +362,7 @@ class TestSourceServiceWithWrapper(unittest.TestCase):
         mock_email.body = "Here are the top stories of the week."
         mock_email.author = "Weekly Editor"
 
-        with patch("yafr.services.source_service.EmailReader") as MockEmailReader:
+        with patch("linkarchivetools.services.sourceservice.EmailReader") as MockEmailReader:
             instance = MockEmailReader.return_value
             instance.connect.return_value = True
             instance.get_emails.return_value = [mock_email]

@@ -494,7 +494,7 @@ class TestJobExecutor(unittest.TestCase):
         executor = JobExecutor(session=self.session, auto_refresh_sources=False)
 
         with patch(
-            "yafr.services.source_service.SourceService.fetch_source"
+            "linkarchivetools.services.SourceService.fetch_source"
         ) as mock_fetch:
             mock_fetch.return_value = {
                 "success": True,
@@ -643,7 +643,7 @@ class TestJobExecutor(unittest.TestCase):
         executor = JobExecutor(session=self.session, auto_refresh_sources=True)
 
         with patch(
-            "yafr.services.source_service.SourceService.fetch_source"
+            "linkarchivetools.services.SourceService.fetch_source"
         ) as mock_fetch:
             mock_fetch.return_value = {
                 "success": True,
@@ -678,7 +678,7 @@ class TestJobExecutor(unittest.TestCase):
         executor = JobExecutor(session=self.session, auto_refresh_sources=True)
 
         with patch(
-            "yafr.services.source_service.SourceService.fetch_source"
+            "linkarchivetools.services.SourceService.fetch_source"
         ) as mock_fetch:
 
             def fake_fetch(source_id, session=None):

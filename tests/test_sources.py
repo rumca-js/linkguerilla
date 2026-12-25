@@ -747,53 +747,53 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
 
     def test_normalize_source_type_values(self):
         """Test normalize_source_type method normalizes various inputs to canonical types."""
-        from linkarchivetools.services.sources import Sources
-        from yafr.services.source_service import SourceService
+        from linkarchivetools.services import SourceService
+        from linkarchivetools.services import SourceService
 
         self.assertEqual(
-            SourceService.normalize_source_type(None), Sources.SOURCE_TYPE_RSS
+            SourceService.normalize_source_type(None), SourceService.SOURCE_TYPE_RSS
         )
         self.assertEqual(
-            SourceService.normalize_source_type(""), Sources.SOURCE_TYPE_RSS
+            SourceService.normalize_source_type(""), SourceService.SOURCE_TYPE_RSS
         )
         self.assertEqual(
-            SourceService.normalize_source_type("   "), Sources.SOURCE_TYPE_RSS
+            SourceService.normalize_source_type("   "), SourceService.SOURCE_TYPE_RSS
         )
         self.assertEqual(
-            SourceService.normalize_source_type("email"), Sources.SOURCE_TYPE_EMAIL
+            SourceService.normalize_source_type("email"), SourceService.SOURCE_TYPE_EMAIL
         )
         self.assertEqual(
-            SourceService.normalize_source_type("Email"), Sources.SOURCE_TYPE_EMAIL
+            SourceService.normalize_source_type("Email"), SourceService.SOURCE_TYPE_EMAIL
         )
         self.assertEqual(
-            SourceService.normalize_source_type("EMAIL"), Sources.SOURCE_TYPE_EMAIL
+            SourceService.normalize_source_type("EMAIL"), SourceService.SOURCE_TYPE_EMAIL
         )
         self.assertEqual(
-            SourceService.normalize_source_type("  email  "), Sources.SOURCE_TYPE_EMAIL
+            SourceService.normalize_source_type("  email  "), SourceService.SOURCE_TYPE_EMAIL
         )
         self.assertEqual(
-            SourceService.normalize_source_type("parse"), Sources.SOURCE_TYPE_PARSE
+            SourceService.normalize_source_type("parse"), SourceService.SOURCE_TYPE_PARSE
         )
         self.assertEqual(
-            SourceService.normalize_source_type("Parse"), Sources.SOURCE_TYPE_PARSE
+            SourceService.normalize_source_type("Parse"), SourceService.SOURCE_TYPE_PARSE
         )
         self.assertEqual(
-            SourceService.normalize_source_type("PARSE"), Sources.SOURCE_TYPE_PARSE
+            SourceService.normalize_source_type("PARSE"), SourceService.SOURCE_TYPE_PARSE
         )
         self.assertEqual(
-            SourceService.normalize_source_type("rss"), Sources.SOURCE_TYPE_RSS
+            SourceService.normalize_source_type("rss"), SourceService.SOURCE_TYPE_RSS
         )
         self.assertEqual(
-            SourceService.normalize_source_type("RSS"), Sources.SOURCE_TYPE_RSS
+            SourceService.normalize_source_type("RSS"), SourceService.SOURCE_TYPE_RSS
         )
         self.assertEqual(
-            SourceService.normalize_source_type("invalid_type"), Sources.SOURCE_TYPE_RSS
+            SourceService.normalize_source_type("invalid_type"), SourceService.SOURCE_TYPE_RSS
         )
 
     def test_fix_source_type_on_model_and_db(self):
         """Test fix_source_type updates source.source_type on the model instance and persists."""
-        from linkarchivetools.services.sources import Sources
-        from yafr.services.source_service import SourceService
+        from linkarchivetools.services import SourceService
+        from linkarchivetools.services import SourceService
 
         source = self.repo.add_source(
             url="https://example.com/feed-raw",
@@ -803,17 +803,17 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
         self.assertEqual(source.source_type, "email")
 
         fixed_type = SourceService.fix_source_type(source, session=self.session)
-        self.assertEqual(fixed_type, Sources.SOURCE_TYPE_EMAIL)
-        self.assertEqual(source.source_type, Sources.SOURCE_TYPE_EMAIL)
+        self.assertEqual(fixed_type, SourceService.SOURCE_TYPE_EMAIL)
+        self.assertEqual(source.source_type, SourceService.SOURCE_TYPE_EMAIL)
 
         # Verify DB value
         refreshed = self.session.get(SourcesTable, source.id)
-        self.assertEqual(refreshed.source_type, Sources.SOURCE_TYPE_EMAIL)
+        self.assertEqual(refreshed.source_type, SourceService.SOURCE_TYPE_EMAIL)
 
     def test_execute_fetch_fixes_lowercase_email_type_before_processing(self):
         """Verify _execute_fetch fixes 'email' to 'EMAIL' and routes to email fetch pipeline."""
-        from linkarchivetools.services.sources import Sources
-        from yafr.services.source_service import SourceService
+        from linkarchivetools.services import SourceService
+        from linkarchivetools.services import SourceService
 
         source = self.repo.add_source(
             url="imap.example.com",
@@ -830,12 +830,12 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
             # Verify source type was corrected in database
             self.session.expire_all()
             db_source = self.session.get(SourcesTable, source.id)
-            self.assertEqual(db_source.source_type, Sources.SOURCE_TYPE_EMAIL)
+            self.assertEqual(db_source.source_type, SourceService.SOURCE_TYPE_EMAIL)
 
     def test_execute_fetch_fixes_unset_type_to_rss_before_processing(self):
         """Verify _execute_fetch fixes unset/None source_type to SOURCE_TYPE_RSS."""
-        from linkarchivetools.services.sources import Sources
-        from yafr.services.source_service import SourceService
+        from linkarchivetools.services import SourceService
+        from linkarchivetools.services import SourceService
 
         source = self.repo.add_source(
             url="https://example.com/rss-unset",
@@ -851,12 +851,12 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
             mock_rss_fetch.assert_called_once()
             self.session.expire_all()
             db_source = self.session.get(SourcesTable, source.id)
-            self.assertEqual(db_source.source_type, Sources.SOURCE_TYPE_RSS)
+            self.assertEqual(db_source.source_type, SourceService.SOURCE_TYPE_RSS)
 
     def test_execute_fetch_fixes_lowercase_parse_type_before_processing(self):
         """Verify _execute_fetch fixes 'parse' to 'PARSE' and routes to parse fetch pipeline."""
-        from linkarchivetools.services.sources import Sources
-        from yafr.services.source_service import SourceService
+        from linkarchivetools.services import SourceService
+        from linkarchivetools.services import SourceService
 
         source = self.repo.add_source(
             url="https://example.com/parse-lower",
@@ -872,7 +872,7 @@ class TestSourceServiceTypeFixing(unittest.TestCase):
             mock_parse_fetch.assert_called_once()
             self.session.expire_all()
             db_source = self.session.get(SourcesTable, source.id)
-            self.assertEqual(db_source.source_type, Sources.SOURCE_TYPE_PARSE)
+            self.assertEqual(db_source.source_type, SourceService.SOURCE_TYPE_PARSE)
 
 
 class TestSourceApiBatchAdd(unittest.TestCase):
